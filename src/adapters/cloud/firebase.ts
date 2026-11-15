@@ -7,7 +7,7 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
-import { ConfigError, getAppCheckConfig, getFirebaseConfig } from "@/config/env";
+import { ConfigError, getAppCheckConfig, getFirebaseConfig, initFirebaseSafeTestHooks } from "@/config/env";
 
 export interface FirebaseContext {
   app: FirebaseApp;
@@ -23,7 +23,7 @@ export function initFirebaseSafe(): FirebaseContext | null {
   try {
     return initFirebase();
   } catch (err) {
-    if (err instanceof ConfigError && /missing required configuration/i.test(err.message)) {
+    if (initFirebaseSafeTestHooks.isMissingConfigError(err)) {
       return null; // unconfigured environment — callers surface this honestly
     }
     throw err;

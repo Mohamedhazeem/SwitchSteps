@@ -7,7 +7,7 @@
 // result.response.inferenceSource is reported ONLY for PREFER_* modes (D3).
 // The firebase/ai SDK is imported dynamically so SSR/tests never load it.
 
-import { CLOUD_MODEL_ID } from "@/config/models";
+import { resolveCloudModelId } from "@/config/models";
 import { getFirebaseConfig } from "@/config/env";
 import type { ReadinessState, TransitionPlanResult } from "@/domain/types";
 import { validateTransitionPlan } from "@/domain/validation/transitionPlan";
@@ -15,7 +15,7 @@ import { templateFor } from "@/prompts/templates";
 import type { TransitionPlanRequest, TransitionPlanner } from "./planner";
 
 /** Pure helper (tested by T041): the model config shape per verified SDK docs. */
-export function modelConfigFor(mode: "PREFER_ON_DEVICE" | "ONLY_ON_DEVICE", cloudModelId = CLOUD_MODEL_ID) {
+export function modelConfigFor(mode: "PREFER_ON_DEVICE" | "ONLY_ON_DEVICE", cloudModelId: string = resolveCloudModelId()) {
   return {
     mode,
     inCloudParams: {

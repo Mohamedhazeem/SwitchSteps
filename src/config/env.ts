@@ -56,6 +56,16 @@ export function getFirebaseConfig(): FirebaseClientConfig {
   return { apiKey: apiKey!, authDomain: authDomain!, projectId: projectId!, appId: appId! };
 }
 
+/**
+ * Slice 1: classification used by initFirebaseSafe — only missing-configuration
+ * errors degrade to "unconfigured"; every other error propagates (research D7).
+ */
+export const initFirebaseSafeTestHooks = {
+  isMissingConfigError(err: unknown): boolean {
+    return err instanceof ConfigError && /missing required configuration/i.test(err.message);
+  },
+};
+
 export function getAppCheckConfig(): { siteKey?: string; debugToken?: string } {
   // Debug provider is development-only; its token is never committed (research D7).
   return {

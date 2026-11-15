@@ -2,7 +2,7 @@
   "name": "switchsteps",
   "version": "0.1.0",
   "private": true,
-  "description": "SwitchSteps — hybrid screen-time transition coach for families",
+  "description": "SwitchSteps \u2014 hybrid screen-time transition coach for families",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "vitest run tests/integration/rules.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audit:secrets": "git grep -nI -E '(AIza[A-Za-z0-9_-]{20,}|BEGIN (RSA )?PRIVATE KEY|NEXT_PUBLIC_FIREBASE_APP_CHECK_DEBUG_TOKEN=[A-Za-z0-9_-]{16,})' -- . || echo 'secret audit clean'"
   },
   "dependencies": {
     "firebase": "13.3.0",

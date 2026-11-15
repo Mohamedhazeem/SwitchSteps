@@ -5,12 +5,32 @@
 
 export const CLOUD_MODEL_ID = "gemini-3.8-flash";
 
+/**
+ * Slice 1: cloud model ID resolution with validation. The override
+ (NEXT_PUBLIC_CLOUD_MODEL_ID) is honoured when valid and REJECTED loudly when
+ malformed — never silently used or silently replaced (AGENTS.md §4).
+ */
+export function resolveCloudModelId(env: { NEXT_PUBLIC_CLOUD_MODEL_ID?: string } = process.env as { NEXT_PUBLIC_CLOUD_MODEL_ID?: string }): string {
+  const raw = env.NEXT_PUBLIC_CLOUD_MODEL_ID?.trim();
+  if (!raw) return CLOUD_MODEL_ID;
+  if (!/^[a-z0-9][a-z0-9.\-]{1,64}$/.test(raw)) {
+    throw new ConfigError(
+      `NEXT_PUBLIC_CLOUD_MODEL_ID "${raw}" is not a valid model identifier ` +
+        `(lowercase letters, digits, dots, hyphens). Verify against ` +
+        `https://firebase.google.com/docs/ai-logic/models and try again.`,
+    );
+  }
+  return raw;
+}
+
 /** The local model is never named with a version — Chrome/AICore manages it (research D5). */
 export const LOCAL_MODEL_DESCRIPTION =
   "Chrome built-in model (Gemini Nano, version determined by Chrome/AICore)" as const;
 
 
 /** Controlled activity categories (data-model.md). */
+import { ConfigError } from "@/config/env";
+
 export const ACTIVITY_CATEGORIES = [
   "creative",
   "physical",

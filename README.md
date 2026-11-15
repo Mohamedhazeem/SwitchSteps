@@ -41,6 +41,7 @@ deploy `firestore.rules`.
 | `npm run test` | Vitest unit + component tests (domain-first, TDD) |
 | `npm run test:rules` | Firestore Security Rules tests (needs the Firestore emulator) |
 | `npm run test:e2e` | Playwright end-to-end family workflows |
+| `npm run audit:secrets` | Scan tracked files for committed API keys / debug tokens (run before every push) |
 
 ## Architecture
 

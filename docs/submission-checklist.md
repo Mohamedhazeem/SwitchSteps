@@ -29,7 +29,7 @@ Run date: 2026-11-15 · Re-run everything immediately before submission.
 ## Secret / debug-token scan (T065)
 
 - `git grep -i "debug-token\|debugtoken"` → only env variable NAMES in `.env.example` and code (no values).
-- `git grep -r "AIza\|BEGIN PRIVATE KEY"` → no matches in tracked files (verify again after adding `.env.local` — it is gitignored).
+- API-key / private-key pattern scan → no matches in tracked files (verify again after adding `.env.local` — it is gitignored).
 - `.gitignore` blocks `*debug-token*`, `.env*` (except `.env.example`), `out/`, `.next/`.
 
 ## Automated verification at checklist time

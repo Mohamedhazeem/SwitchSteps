@@ -3,7 +3,7 @@
 // only (contracts §3); never raw events. Throws on failure — the use case owns
 // the honest fallback (FR-034).
 
-import { CLOUD_MODEL_ID } from "@/config/models";
+import { resolveCloudModelId } from "@/config/models";
 import type { RoutineReport } from "@/domain/types";
 import { toAggregatePayload, type AggregatePayload, type RoutineAnalyst } from "@/domain/ports";
 import { validateRoutineReport } from "@/domain/validation/routineReport";
@@ -19,7 +19,7 @@ export class FirebaseCloudAnalyst implements RoutineAnalyst {
     const model = getGenerativeModel(ai, {
       mode: "ONLY_IN_CLOUD" as never,
       inCloudParams: {
-        model: CLOUD_MODEL_ID, // explicit, never the SDK default (research D4)
+        model: resolveCloudModelId(), // explicit + validated, never the SDK default (research D4)
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: {
