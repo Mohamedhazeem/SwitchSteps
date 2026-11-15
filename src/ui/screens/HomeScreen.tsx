@@ -110,6 +110,9 @@ export function HomeScreen() {
         </Link>{" "}
         <Link href="/settings" className="chip">
           Settings &amp; privacy
+        </Link>{" "}
+        <Link href="/spike" className="chip">
+          Feasibility spike (dev)
         </Link>
       </nav>
     </main>
