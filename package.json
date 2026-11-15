@@ -1,0 +1,40 @@
+{
+  "name": "switchsteps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SwitchSteps — hybrid screen-time transition coach for families",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:rules": "vitest run tests/integration/rules.test.ts",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "firebase": "13.3.0",
+    "idb": "8.0.4",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@playwright/test": "1.65.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.0.0",
+    "fake-indexeddb": "6.2.8",
+    "globals": "^16.5.0",
+    "jsdom": "^27.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.72.2",
+    "vitest": "5.1.0"
+  },
+  "type": "module"
+}

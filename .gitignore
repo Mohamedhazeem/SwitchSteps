@@ -11,6 +11,20 @@ coverage/
 .env.*
 !.env.example
 
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+playwright-report/
+test-results/
+
+# Firebase debug tokens (never commit)
+*debug-token*
+firebaserc.local
+
 # OS / editor
 .DS_Store
 Thumbs.db
