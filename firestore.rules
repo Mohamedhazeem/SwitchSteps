@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// SwitchSteps Firestore Security Rules (T011).
+// Owner-only access (FR-043); client-supplied uids are never trusted. Raw
+// transition events are never stored here — only profile/consent docs and
+// parent-approved routine reports (FR-041). Field/size validation rejects
+// malformed, oversized, and unexpected-field writes (FR-043).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidReport() {
+      return request.resource.data.keys().hasAll([
+        'reportId', 'requestId', 'summary', 'patterns', 'experiment',
+        'uncertaintyStatement', 'provenance', 'createdAt'
+      ])
+      && request.resource.data.keys().hasOnly([
+        'reportId', 'requestId', 'summary', 'patterns', 'experiment',
+        'uncertaintyStatement', 'provenance', 'createdAt',
+        'windowDays', 'sampleSize', 'distinctDays'
+      ])
+      && request.resource.data.summary is string
+      && request.resource.data.summary.size() <= 400
+      && request.resource.data.patterns is list
+      && request.resource.data.patterns.size() <= 3
+      && request.resource.data.patterns.size() >= 0
+      && request.resource.data.experiment is string
+      && request.resource.data.experiment.size() <= 300
+      && request.resource.data.uncertaintyStatement is string
+      && request.resource.data.uncertaintyStatement.size() <= 300
+      && request.resource.data.provenance in ['ai_report', 'local_descriptive']
+      && request.resource.data.requestId is string
+      && request.resource.data.requestId.size() <= 64
+      && request.resource.data.createdAt is number;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['schemaVersion', 'cloudFallbackConsent', 'cloudAnalysisConsent', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['schemaVersion', 'cloudFallbackConsent', 'cloudAnalysisConsent', 'timezone', 'locale', 'createdAt', 'updatedAt'])
+        && data.cloudFallbackConsent is bool
+        && data.cloudAnalysisConsent is bool
+        && data.schemaVersion is number;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidProfile(request.resource.data);
+
+      match /routineReports/{reportId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidReport();
+        // Reports are immutable once written; corrections happen via deletion
+        // and re-request (FR-035: retries reuse requestId before first write).
+        allow update: if false;
+      }
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
