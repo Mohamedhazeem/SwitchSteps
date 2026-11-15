@@ -15,7 +15,7 @@ Read these before any `/specify`, `/plan`, `/tasks`, `/implement`, or equivalent
 | Document | Status | Authority |
 | --- | --- | --- |
 | `.specify/memory/constitution.md` | Exists — v1.1.0, canonical | **Binding product and architectural authority.** Highest priority; supersedes all specs, plans, tasks, code, and this file. |
-| `constitution.md` (repo root) | Historically the human-readable copy; deleted from the working tree (recoverable from git history). If absent, treat `.specify/memory/constitution.md` as canonical. | Same content as above. |
+| Root copy of `constitution.md` | **Intentionally removed on 2026-11-15.** Do not restore it; `.specify/memory/constitution.md` is the single canonical constitution. | — |
 | `docs/plan/SPECIFY_IMPLEMENTATION_ORDER.md` | Exists locally — **gitignored, not in fresh clones**. Do not assume it exists after cloning; ask the owner for it or work from this file's slice summary. | Binding implementation order, quality gates, and hardware acceptance gates. |
 | Accepted product spec (`specs/`) | **Does not exist yet.** Do not invent, paraphrase, or claim to have read it. Produce it via the spec workflow when the owner runs `/specify`. | — |
 | Accepted architecture plan | **Does not exist yet.** The ordering document's Section 3 slices are the current plan-of-record until `/plan` produces one. | — |
