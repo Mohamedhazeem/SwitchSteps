@@ -1,0 +1,21 @@
+# Internal implementation-order planning doc — intentionally not committed
+docs/plan/SPECIFY_IMPLEMENTATION_ORDER.md
+
+# Node
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Firebase debug tokens (never commit)
+*debug-token*
+firebaserc.local

@@ -1,0 +1,20 @@
+{
+  "version": "1.4.0",
+  "integration_state_schema": 1,
+  "installed_integrations": [
+    "zcode",
+    "opencode"
+  ],
+  "integration_settings": {
+    "zcode": {
+      "script": "sh",
+      "invoke_separator": "-"
+    },
+    "opencode": {
+      "script": "sh",
+      "invoke_separator": "."
+    }
+  },
+  "integration": "zcode",
+  "default_integration": "zcode"
+}
