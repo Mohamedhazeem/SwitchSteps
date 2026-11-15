@@ -43,3 +43,19 @@ test("consent state persists across reload (FR-005)", async ({ page }) => {
   await page.getByLabel(/Cloud fallback for transition suggestions/).click();
   await expect(page.getByLabel(/Cloud fallback for transition suggestions/)).not.toBeChecked({ timeout: 10_000 });
 });
+
+test.describe("Slice 4 edge cases", () => {
+  test("notifications denied/unsupported never block the app (EC-18b, FR-017)", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("button", { name: "Enable reminders" })).toBeVisible({ timeout: 15_000 });
+    // Trigger the permission flow directly (headless Chromium auto-denies — no
+    // prompt UI), avoiding the DOM-click race with the permission re-render.
+    await page.evaluate(() => Notification.requestPermission());
+    await page.reload();
+    // Either way an honest status appears and the app continues working.
+    await expect(page.getByText(/Reminders (enabled|are blocked)|aren't available/i)).toBeVisible({ timeout: 15_000 });
+    // The workflow remains fully usable afterwards.
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: /Welcome to SwitchSteps/ })).toBeVisible();
+  });
+});

@@ -249,3 +249,24 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 
 - [X] T081 Zero/negative/out-of-bounds/non-integer session durations rejected at `startSession` with `invalid_duration` before any persistence; bounds from config (data-model 5…120). Tests: `tests/unit/application/startSession.test.ts` (7). per Slice 2 edge tests (missing)
 - [X] T082 Slice 2 edge-test mapping verified in existing suites: extension limit (transition.test), duplicate activity IDs / empty alternatives / single alternative / invalid selected ID (validate.test + FSM allowlist test), save not-applicable / not-possible (FSM), cancel before warning (FSM non-terminal loop), close before completion (repositories rehydration + reload e2e), duplicate action (FR-038 idempotency + FSM terminal rejection), terminal-state mutation (terminal_immutable). Timer across reload/resume/timezone/DST (countdown.test). per Slice 2 acceptance (verified)
+
+---
+
+## Phase 12: Slice 3 — Persistence & recovery verification (owner-directed slice)
+
+**Purpose**: Slice 3 obligations verified against code; the persistence layer already existed (T012/T018/T022, atomic claim T070, export T044/T046, reload e2e T072). Edge-test audit found two real gaps, now closed.
+
+- [X] T083 Storage-write failures surface as visible typed errors: `startSession` and `dispatchTransition` wrap persistence in guards returning `storage_failed:<cause>` (quota exceeded, storage disabled, interrupted write) instead of unhandled rejections; FSM decisions stay intact. Tests: `tests/unit/application/storageResilience.test.ts` (4). per Slice 3 edge tests (missing)
+- [X] T084 IndexedDB-unavailable startup: AppProviders shows the explicit recovery state ("No data has been lost… reload to retry") instead of a blank screen; children not rendered in failure state. Component tests with mocked `defaultRepositories`: `tests/unit/ui/appProviders.test.tsx` (2). per Slice 3 edge tests (missing)
+- [X] T085 Slice 3 edge-test mapping verified in existing suites: two tabs start at once (claim tests, EC-26), two tabs both mark completion (idempotency tests, EC-24), migration exception message path (db.ts guard, EC-31), site data cleared (fresh-profile e2e runs, EC-30), export during active session (point-in-time export test), deletion during active session (T050 e2e + active() null path). Export format: versioned JSON only (clarified 2026-11-15 — CSV deliberately excluded). per Slice 3 acceptance (verified)
+
+---
+
+## Phase 13: Slice 4 — Template-only UI verification (owner-directed slice)
+
+**Purpose**: Slice 4 obligations verified against code; the template-only core UI already existed (T024–T030, single-alternative fix, expiry/abandon card T068). Edge-test audit found three e2e gaps, now closed.
+
+- [X] T086 Timer expired while tab hidden e2e: pre-expired session → save-point fires on return → honest "End without completing" abandon → history shows "Ended without completion" (EC-18, FR-014). per Slice 4 edge tests (missing)
+- [X] T087 Refresh at save-point and selection states preserves workflow state (EC-15 family). per Slice 4 edge tests (missing)
+- [X] T088 Notifications denied/unsupported never block the app: permission flow exercised headlessly, honest status rendered, workflow continues (EC-18b, FR-017). per Slice 4 edge tests (missing)
+- [X] T089 Remaining Slice 4 edge tests mapped to existing coverage: no alternatives (config validation), one alternative (EC-32 UI+unit), parent edits settings mid-session (EC-27 e2e), extension and cancel (FSM tests + cancel e2e), abandoned session (T068 UI + T086 e2e), screen-reader navigation (semantic roles/labels automated + manual/a11y-checklist.md). Acceptance: AI-free full flow (offline-template e2e), no screen implies third-party control (copy verified in e2e snapshots), terminal/recovery states understandable, 30-second demo path with seeded data (demoHousehold + primary-flow e2e). per Slice 4 acceptance (verified)

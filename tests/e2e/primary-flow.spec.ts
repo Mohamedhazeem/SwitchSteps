@@ -153,3 +153,41 @@ test.describe("primary transition flow (no AI)", () => {
     await expect(page.getByRole("timer")).toContainText(":");
   });
 });
+
+test.describe("Slice 4 edge cases", () => {
+  test("timer expired while tab hidden: save point appears, abandon records honest outcome (EC-18, FR-014)", async ({ page }) => {
+    // Seed a session whose end timestamp is already in the past (simulates expiry
+    // while the tab was hidden); on return the warning/save-point flow fires.
+    await seedShortSession(page, -30_000);
+    await page.goto("/session");
+
+    // Threshold long crossed → save-point step immediately (clarified rule).
+    await expect(page.getByRole("heading", { name: "Save-point check" })).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "We saved the progress" }).click();
+
+    // Expiry card offers the honest abandon path (FR-014, T068).
+    await expect(page.getByText(/ended without a confirmed transition/i)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "End without completing" }).click();
+    await expect(page.getByRole("heading", { name: /ended without completion/i })).toBeVisible({ timeout: 10_000 });
+
+    // Neutral outcome in history — never counted as success, never child-negative.
+    await page.goto("/history");
+    await expect(page.getByText("Ended without completion")).toBeVisible();
+  });
+
+  test("refresh at the save-point state preserves workflow state (EC-15 family)", async ({ page }) => {
+    await seedShortSession(page, 90_000); // inside the 2-minute threshold → warning fires on load
+    await page.goto("/session");
+    await expect(page.getByRole("heading", { name: "Save-point check" })).toBeVisible({ timeout: 10_000 });
+
+    await page.reload();
+    // State persisted — the save-point step is still offered after refresh.
+    await expect(page.getByRole("heading", { name: "Save-point check" })).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "We saved the progress" }).click();
+    await expect(page.getByRole("heading", { name: /What's next/ })).toBeVisible({ timeout: 10_000 });
+
+    // Refresh again at the selection state — still preserved.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /What's next/ })).toBeVisible({ timeout: 10_000 });
+  });
+});
