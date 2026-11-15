@@ -18,6 +18,8 @@ import { downloadExport } from "@/adapters/storage/exporter";
 import { NotificationOptIn } from "@/ui/components/NotificationOptIn";
 import { firebaseAuth, type AuthPort } from "@/adapters/cloud/auth";
 import { tryFirebaseReportRepository } from "@/adapters/cloud/reports";
+import { firebaseProfile } from "@/adapters/cloud/profile";
+import { deleteAccountRecords } from "@/application/accountLifecycle";
 
 export function SettingsScreen() {
   const { repos, clock } = useServices();
@@ -34,6 +36,7 @@ export function SettingsScreen() {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const authRef = useRef<AuthPort | null>(null);
+  const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
 
   useEffect(() => {
     repos.config.load().then(setConfig);
@@ -234,11 +237,41 @@ export function SettingsScreen() {
             <p className="muted" style={{ marginTop: "0.5rem" }}>
               Cloud reports live under your account in Firestore; local history is separate and unaffected.
             </p>
+            {!confirmAccountDelete ? (
+              <button className="danger" onClick={() => setConfirmAccountDelete(true)}>
+                Delete account &amp; cloud records
+              </button>
+            ) : (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                <button
+                  className="danger"
+                  onClick={async () => {
+                    try {
+                      await deleteAccountRecords({ profilePort: firebaseProfile() }, { confirmed: true });
+                      await authRef.current?.signOut();
+                      setNotice(
+                        "Account and cloud records deleted. Your local transition history on this device was intentionally kept — use “Delete local history” above to remove it separately.",
+                      );
+                    } catch (err) {
+                      setNotice(`Account deletion failed: ${err instanceof Error ? err.message : String(err)}`);
+                    }
+                    setConfirmAccountDelete(false);
+                  }}
+                >
+                  Confirm: permanently delete account &amp; cloud records
+                </button>
+                <button className="secondary" onClick={() => setConfirmAccountDelete(false)}>
+                  Cancel
+                </button>
+              </div>
+            )}
             <button className="secondary" onClick={handleSignOut}>
               Sign out
             </button>
             <p className="muted">
               Signing out on this browser isolates accounts — the next sign-in sees only its own data (FR-047).
+              Deleting the account removes cloud records; local history on this device is a separate store you
+              delete separately.
             </p>
           </div>
         )}
