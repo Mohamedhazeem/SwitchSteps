@@ -1,0 +1,15 @@
+{
+  "$comment": "TransitionPlan structured-output schema — contracts/ai-contracts.md §2. Used as cloud inCloudParams.generationConfig.responseSchema and on-device onDeviceParams.promptOptions.responseConstraint. Versioned in source control (constitution).",
+  "version": 1,
+  "schema": {
+    "type": "object",
+    "required": ["childLine", "parentLine", "saveCue"],
+    "properties": {
+      "childLine": { "type": "string" },
+      "parentLine": { "type": "string" },
+      "saveCue": { "type": "string" },
+      "suggestedActivityId": { "type": "string" }
+    },
+    "additionalProperties": false
+  }
+}
