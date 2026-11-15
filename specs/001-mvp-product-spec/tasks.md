@@ -220,3 +220,13 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 - [X] T072 (MEDIUM, partial) Add a reload-recovery scenario to `tests/e2e/primary-flow.spec.ts`: reload mid-session, assert the countdown resumes with correct remaining time within 1 s of the persisted schedule (SC-007, EC-15). per SC-007 (partial)
 - [X] T073 (LOW, partial) Focus restoration (FR-048): after each inline confirmation advances state in `src/ui/screens/ActiveSessionScreen.tsx` / `SavePointScreen` / `AlternativeSelectionScreen`, move focus to the next actionable control (e.g., via refs or `autofocus`-on-mount for the new step's primary action). per FR-048 (partial)
 - [X] T074 (LOW, partial) Record consent change history: extend `setCloudConsent` (`src/application/dataManagement.ts`) to append `{changedAt, from, to}` entries per the data-model `ConsentChangeRecord` (local store; surfaced read-only in Settings). per FR-046 (partial)
+
+---
+
+## Phase 9: Slice 0 — Hybrid feasibility spike (owner-directed slice)
+
+**Purpose**: Dedicated feasibility surface per SPECIFY_IMPLEMENTATION_ORDER Slice 0. Most Slice 0 deliverables already existed from the main build (pinned SDK 13.3.0, App Check, hybrid instance, initializeDeviceModel, inferenceSource display, ONLY_IN_CLOUD analyst path); these tasks added the missing spike surface itself.
+
+- [X] T075 Spike smoke orchestration with metadata-only records and deterministic edge taxonomy (api_missing / user_activation_missing / model_not_ready / consent_off / template_fallback / app_check / network_unavailable / unsupported_model / timeout / malformed_result / sdk_error) in `src/application/feasibilitySmoke.ts`, TDD-first (18 tests). per Slice 0 build list (missing)
+- [X] T076 Minimal spike screen + route (`src/ui/screens/SpikeScreen.tsx`, `src/app/spike/page.tsx`): one-request-per-trigger Initialize / Prepare local AI (progress) / PREFER_ON_DEVICE smoke / ONLY_IN_CLOUD smoke; actual `inferenceSource`-driven provenance shown; failure states visible, never crash. per Slice 0 build list (missing)
+- [X] T077 `initFirebaseSafe()` honest degradation for unconfigured environments + spike e2e asserting visible failure states and content-free metadata log (`tests/e2e/spike.spec.ts`). per Slice 0 acceptance (missing)

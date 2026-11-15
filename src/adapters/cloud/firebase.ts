@@ -18,6 +18,18 @@ export interface FirebaseContext {
 
 let cached: FirebaseContext | null = null;
 
+/** Returns the context or null when configuration is missing (honest EC-11 degradation). */
+export function initFirebaseSafe(): FirebaseContext | null {
+  try {
+    return initFirebase();
+  } catch (err) {
+    if (err instanceof ConfigError && /missing required configuration/i.test(err.message)) {
+      return null; // unconfigured environment — callers surface this honestly
+    }
+    throw err;
+  }
+}
+
 export function initFirebase(): FirebaseContext {
   if (cached) return cached;
 
