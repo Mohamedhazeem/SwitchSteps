@@ -230,3 +230,22 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 - [X] T075 Spike smoke orchestration with metadata-only records and deterministic edge taxonomy (api_missing / user_activation_missing / model_not_ready / consent_off / template_fallback / app_check / network_unavailable / unsupported_model / timeout / malformed_result / sdk_error) in `src/application/feasibilitySmoke.ts`, TDD-first (18 tests). per Slice 0 build list (missing)
 - [X] T076 Minimal spike screen + route (`src/ui/screens/SpikeScreen.tsx`, `src/app/spike/page.tsx`): one-request-per-trigger Initialize / Prepare local AI (progress) / PREFER_ON_DEVICE smoke / ONLY_IN_CLOUD smoke; actual `inferenceSource`-driven provenance shown; failure states visible, never crash. per Slice 0 build list (missing)
 - [X] T077 `initFirebaseSafe()` honest degradation for unconfigured environments + spike e2e asserting visible failure states and content-free metadata log (`tests/e2e/spike.spec.ts`). per Slice 0 acceptance (missing)
+
+---
+
+## Phase 10: Slice 1 — Repository foundation hardening (owner-directed slice)
+
+**Purpose**: Remaining Slice 1 obligations verified against code; foundation already existed from the main build (scaffold T001–T007, env validation, initFirebase + App Check ordering, auth UI, rules + tests, README). These tasks closed the verified gaps.
+
+- [X] T078 Environment/config edge tests (`tests/unit/config/env.test.ts`): missing/empty env variables named in a clear ConfigError; auth-domain/project mismatch rejected; `resolveCloudModelId()` honours a trimmed `NEXT_PUBLIC_CLOUD_MODEL_ID` override, falls back to the pinned identifier when empty, and throws loudly on malformed overrides (never silently used). per Slice 1 build/acceptance (missing)
+- [X] T079 Cloud-persistence honesty tests (`tests/unit/application/reviewCloudPersistence.test.ts`): signed-in → `cloudPersisted=true`; cloud save failure → local mirror survives + `cloudPersisted=false` (EC-38); signed-out mid-flight → cloud save skipped entirely (FR-047); analyst failure → no fabricated report (FR-034). per Slice 1 edge tests (missing)
+- [X] T080 Repeatable secret audit: `npm run audit:secrets` scans tracked files for API keys, private keys, and committed debug tokens; documented in README; currently clean. per Slice 1 acceptance (missing)
+
+---
+
+## Phase 11: Slice 2 — Domain model verification (owner-directed slice)
+
+**Purpose**: Slice 2 obligations verified against code; the domain layer already existed and was tested (T008/T015–T021). Audit of the slice's edge-test list found one real gap; the rest mapped to existing suites.
+
+- [X] T081 Zero/negative/out-of-bounds/non-integer session durations rejected at `startSession` with `invalid_duration` before any persistence; bounds from config (data-model 5…120). Tests: `tests/unit/application/startSession.test.ts` (7). per Slice 2 edge tests (missing)
+- [X] T082 Slice 2 edge-test mapping verified in existing suites: extension limit (transition.test), duplicate activity IDs / empty alternatives / single alternative / invalid selected ID (validate.test + FSM allowlist test), save not-applicable / not-possible (FSM), cancel before warning (FSM non-terminal loop), close before completion (repositories rehydration + reload e2e), duplicate action (FR-038 idempotency + FSM terminal rejection), terminal-state mutation (terminal_immutable). Timer across reload/resume/timezone/DST (countdown.test). per Slice 2 acceptance (verified)

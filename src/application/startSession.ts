@@ -1,4 +1,5 @@
 // Use case: start a session (T023) — FR-008; single-active-session protection (FR-039, EC-26).
+import { DEFAULTS } from "@/config/models";
 import { transition } from "@/domain/session/transition";
 import type { ParentConfiguration, Session, TransitionEvent } from "@/domain/types";
 import type { DispatchResult, SessionDeps } from "./sessionDeps";
@@ -27,7 +28,12 @@ export async function startSession(
   const activity = config.activityCatalog.find((a) => a.id === input.activityId);
   if (!activity) return { ok: false, reason: "activity_not_found" };
 
+  // Slice 2 edge: zero/negative/non-integer/out-of-bounds durations are rejected
+  // before anything is persisted (bounds from config, data-model.md 5…120).
   const duration = input.durationMinutes ?? config.defaultDurationMinutes;
+  if (!Number.isInteger(duration) || duration < DEFAULTS.minDurationMinutes || duration > DEFAULTS.maxDurationMinutes) {
+    return { ok: false, reason: "invalid_duration" };
+  }
   const now = deps.clock.now();
   const sessionId = deps.newId();
 
