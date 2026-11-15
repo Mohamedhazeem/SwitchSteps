@@ -152,7 +152,7 @@ describe("Slice 7 edge additions (T096/T097)", () => {
       { ...completedSession(1, 10, "completed"), endTimestamp: Date.UTC(2026, 2, 29, 13, 30) }, // 14:30 local
       { ...completedSession(2, 14, "completed"), endTimestamp: Date.UTC(2026, 2, 29, 12, 30) }, // 13:30 local
     ];
-    const agg = aggregateForWindow(sessions, { windowDays: 7, now: Date.UTC(2026, 2, 29, 12), timezone: "Europe/Berlin", utcOffsetMinutes: 60 });
+    const agg = aggregateForWindow(sessions, { windowDays: 7, now: Date.UTC(2026, 2, 29, 18), timezone: "Europe/Berlin", utcOffsetMinutes: 60 });
     expect(agg.countsByTimeOfDayBucket["afternoon"]).toBe(2);
     expect(agg.distinctActiveDays).toBe(1);
   });

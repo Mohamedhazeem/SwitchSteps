@@ -44,6 +44,15 @@ export async function computeLocalSummary(deps: ReviewDeps, windowDays: Reportin
     utcOffsetMinutes: deps.clock.utcOffsetMinutes(),
   });
 
+  // Slice 7: persist the aggregation (schema version + sample counts) for the
+  // window — best-effort; cache failure never blocks the review flow (EC-28/29
+  // handling lives in the UI guards).
+  try {
+    await deps.repos.aggregates.save(summary);
+  } catch {
+    /* cache is recomputable; ignore */
+  }
+
   const config = await deps.repos.config.load();
   if (config) {
     const catalog = [...config.activityCatalog, ...config.approvedAlternatives];

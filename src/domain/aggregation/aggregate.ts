@@ -43,7 +43,16 @@ export function aggregateForWindow(
   const windowEndMs = now;
   const windowStartMs = now - windowDays * 24 * 60 * 60_000;
 
-  const inWindow = sessions.filter((s) => s.endTimestamp >= windowStartMs && s.endTimestamp <= windowEndMs);
+  // Deterministic input hygiene (Slice 7): dedupe by sessionId (storage layers
+  // already key sessions uniquely; this guards duplicate fixtures) and skip
+  // records with missing/invalid timestamps — never NaN (EC-36).
+  const seen = new Set<string>();
+  const inWindow = sessions.filter((s) => {
+    if (!Number.isFinite(s.endTimestamp)) return false;
+    if (seen.has(s.sessionId)) return false;
+    seen.add(s.sessionId);
+    return s.endTimestamp >= windowStartMs && s.endTimestamp <= windowEndMs;
+  });
 
   const countsByOutcome: Record<string, number> = {};
   const countsByTimeOfDayBucket: Record<string, number> = {};

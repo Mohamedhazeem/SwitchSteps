@@ -88,3 +88,33 @@ describe("computeLocalSummary category enrichment (T069, FR-030)", () => {
     expect(summary.distinctActiveDays).toBe(3);
   });
 });
+
+describe("aggregates cache (T096: schema version + sample counts stored)", () => {
+  it("caches the computed summary keyed by window", async () => {
+    const repos = createInMemoryRepositories();
+    await repos.config.save({
+      id: "household",
+      activityCatalog: [{ id: "cur-1", label: "x", category: "creative", saveRelevant: true }],
+      defaultDurationMinutes: 30,
+      warningThresholdMinutes: 2,
+      extensionPolicy: { maxCount: 2, maxMinutesEach: 15 },
+      tone: "calm",
+      approvedAlternatives: [{ id: "alt-1", label: "y", category: "reading", saveRelevant: false }],
+      cloudFallbackConsent: false,
+      cloudAnalysisConsent: true,
+      schemaVersion: 1,
+      createdAt: "x",
+      updatedAt: "x",
+    });
+    for (let i = 0; i < 9; i++) await repos.sessions.save(session("cur-1", "alt-1", i % 3, i));
+    const summary = await computeLocalSummary(
+      { repos, clock: systemClock(), newId: () => "id", analyst: new FirebaseCloudAnalyst() },
+      7,
+    );
+    const cached = await repos.aggregates.latest(7);
+    expect(cached).not.toBeNull();
+    expect(cached?.schemaVersion).toBe(1);
+    expect(cached?.sampleSize).toBe(summary.sampleSize);
+    expect(await repos.aggregates.latest(14)).toBeNull(); // other windows cached separately
+  });
+});

@@ -12,10 +12,20 @@ export function createInMemoryRepositories(now = new Date().toISOString()): Repo
   const events: TransitionEvent[] = [];
   const idempotencyKeys = new Set<string>();
 
+  const aggregates = new Map<number, import("@/domain/types").AggregatedSummary>();
   const reports: import("@/domain/types").RoutineReport[] = [];
   const pendingRequests = new Map<number, import("@/domain/types").PendingReviewRequest>();
 
   return {
+    aggregates: {
+      save: async (a) => {
+        aggregates.set(a.windowDays, a);
+      },
+      latest: async (windowDays) => aggregates.get(windowDays) ?? null,
+      deleteAll: async () => {
+        aggregates.clear();
+      },
+    },
     reports: {
       save: async (r) => {
         const i = reports.findIndex((x) => x.reportId === r.reportId);

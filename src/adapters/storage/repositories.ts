@@ -34,6 +34,12 @@ function sessionValidator(raw: unknown): Session {
 
 export function createIndexedDbRepositories(db: SwitchStepsDB, clock = systemClock()): Repositories {
   return {
+    aggregates: {
+      save: (a) => db.put("aggregates", a).then(() => undefined),
+      latest: async (windowDays) =>
+        ((await db.get("aggregates", windowDays)) as import("@/domain/types").AggregatedSummary | undefined) ?? null,
+      deleteAll: () => db.clear("aggregates"),
+    },
     reports: {
       save: (r) => db.put("reports", r).then(() => undefined),
       list: async () => (await db.getAll("reports")) as unknown as import("@/domain/types").RoutineReport[],

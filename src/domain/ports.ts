@@ -127,6 +127,12 @@ export interface SessionRepository {
   deleteAll(): Promise<void>;
 }
 
+export interface AggregateRepository {
+  save(s: import("./types").AggregatedSummary): Promise<void>;
+  latest(windowDays: import("./types").ReportingWindowDays): Promise<import("./types").AggregatedSummary | null>;
+  deleteAll(): Promise<void>;
+}
+
 export interface ReportRepository {
   save(r: import("./types").RoutineReport): Promise<void>;
   list(): Promise<import("./types").RoutineReport[]>;
@@ -143,4 +149,5 @@ export interface Repositories {
   sessions: SessionRepository;
   reports: ReportRepository;
   pendingRequests: PendingRequestRepository;
+  aggregates: AggregateRepository;
 }
