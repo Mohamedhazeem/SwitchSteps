@@ -65,10 +65,16 @@ export async function startSession(
 
   // Atomic claim: a concurrent tab starting at the same moment resolves to a
   // single session; the loser reports active_session_exists (FR-039, EC-26).
-  const claim = await deps.repos.sessions.claimActive(session);
-  if (claim === "conflict") return { ok: false, reason: "active_session_exists" };
-  for (const e of events) await deps.repos.sessions.append(e);
-  return { ok: true, session, events };
+  // Storage failures (quota exceeded, disabled — EC-28/29) surface as visible
+  // typed errors, never unhandled rejections or silent loss.
+  try {
+    const claim = await deps.repos.sessions.claimActive(session);
+    if (claim === "conflict") return { ok: false, reason: "active_session_exists" };
+    for (const e of events) await deps.repos.sessions.append(e);
+    return { ok: true, session, events };
+  } catch (err) {
+    return { ok: false, reason: `storage_failed:${err instanceof Error ? err.name || err.message : String(err)}` };
+  }
 }
 
 export { buildContext };

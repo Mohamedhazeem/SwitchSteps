@@ -63,9 +63,18 @@ export async function dispatchTransition(
     }),
   );
 
-  await deps.repos.sessions.save(updated);
-  for (const e of events) await deps.repos.sessions.append(e);
-  return { ok: true, session: updated, events };
+  try {
+    await deps.repos.sessions.save(updated);
+    for (const e of events) await deps.repos.sessions.append(e);
+    return { ok: true, session: updated, events };
+  } catch (err) {
+    // EC-28/29: quota exceeded, storage disabled, interrupted write — the FSM
+    // decision is intact but persistence failed; surface a visible typed error.
+    return {
+      ok: false,
+      reason: `storage_failed:${err instanceof Error ? err.name || err.message : String(err)}`,
+    };
+  }
 }
 
 function applyEventToSession(session: Session, action: WorkflowEvent, nextState: import("@/domain/types").SessionState): Session {

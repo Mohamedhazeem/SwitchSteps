@@ -2,7 +2,7 @@
   "name": "switchsteps",
   "version": "0.1.0",
   "private": true,
-  "description": "SwitchSteps \u2014 hybrid screen-time transition coach for families",
+  "description": "SwitchSteps — hybrid screen-time transition coach for families",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -25,6 +25,7 @@
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.65.1",
+    "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.0",
