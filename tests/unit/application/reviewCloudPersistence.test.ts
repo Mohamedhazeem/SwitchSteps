@@ -135,3 +135,39 @@ describe("cloud report persistence honesty (Slice 1, EC-38)", () => {
     expect(await deps.repos.reports.list()).toHaveLength(0);
   });
 });
+
+describe("Slice 8 edges (T098/T099)", () => {
+  it("consent revoked mid-flight: analyst result kept locally, cloud save skipped (EC-40/EC-42)", async () => {
+    const saves: string[] = [];
+    const deps = await makeDeps(analyst(true, { n: 0 }), () => true, saves);
+    // Revoke the consent while the cloud request is in flight (inside analyze,
+    // which completes BEFORE the use case re-checks consent prior to its write).
+    const analystImpl = deps.analyst;
+    deps.analyst = {
+      analyze: async (payload, signal) => {
+        await deps.repos.config.save({
+          ...((await deps.repos.config.load())!),
+          cloudAnalysisConsent: false,
+          updatedAt: "revoked-mid-flight",
+        });
+        return analystImpl.analyze(payload, signal);
+      },
+    };
+    const r = await requestRoutineReview(deps, { windowDays: 7 });
+    // The AI report itself is legitimately returned (request was consented when sent),
+    // but the cloud write must have been skipped after mid-flight revocation.
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.cloudPersisted).toBe(false);
+    expect(saves.some((s) => s.startsWith("cloud:"))).toBe(false);
+    expect((await deps.repos.config.load())?.cloudAnalysisConsent).toBe(false);
+  });
+
+  it("aggregate payload is size-bounded and identifier-free (contracts §3)", async () => {
+    const { toAggregatePayload } = await import("@/domain/ports");
+    const summary = makeSummary();
+    const payload = toAggregatePayload(summary);
+    const serialized = JSON.stringify(payload);
+    expect(serialized.length).toBeLessThanOrEqual(8 * 1024); // contracts §3 bound
+    expect(serialized).not.toMatch(/Video game|Lego|cur-1|alt-1|2026-11-15T/); // aggregates only
+  });
+});

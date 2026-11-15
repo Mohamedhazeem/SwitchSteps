@@ -118,8 +118,16 @@ export async function requestRoutineReview(
     // Local mirror of the cloud report (data-model.md reports store).
     await deps.repos.reports.save(complete);
     // Cloud persistence (FR-041): best-effort when signed in; failure is honest (EC-38).
+    // Slice 8 (EC-40/EC-42): re-check consent immediately before the write — a
+    // mid-flight revocation or in-flight deletion never resurrects cloud data.
+    let consentStillOn = false;
+    try {
+      consentStillOn = (await deps.repos.config.load())?.cloudAnalysisConsent === true;
+    } catch {
+      consentStillOn = false;
+    }
     let cloudPersisted = false;
-    if (deps.cloudReports?.available()) {
+    if (consentStillOn && deps.cloudReports?.available()) {
       try {
         await deps.cloudReports.save(complete);
         cloudPersisted = true;
