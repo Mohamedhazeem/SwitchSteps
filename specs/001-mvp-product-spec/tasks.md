@@ -270,3 +270,12 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 - [X] T087 Refresh at save-point and selection states preserves workflow state (EC-15 family). per Slice 4 edge tests (missing)
 - [X] T088 Notifications denied/unsupported never block the app: permission flow exercised headlessly, honest status rendered, workflow continues (EC-18b, FR-017). per Slice 4 edge tests (missing)
 - [X] T089 Remaining Slice 4 edge tests mapped to existing coverage: no alternatives (config validation), one alternative (EC-32 UI+unit), parent edits settings mid-session (EC-27 e2e), extension and cancel (FSM tests + cancel e2e), abandoned session (T068 UI + T086 e2e), screen-reader navigation (semantic roles/labels automated + manual/a11y-checklist.md). Acceptance: AI-free full flow (offline-template e2e), no screen implies third-party control (copy verified in e2e snapshots), terminal/recovery states understandable, 30-second demo path with seeded data (demoHousehold + primary-flow e2e). per Slice 4 acceptance (verified)
+
+---
+
+## Phase 14: Slice 5 — Hybrid coach verification (owner-directed slice)
+
+**Purpose**: Slice 5 obligations verified against code; the hybrid coach already existed (T031–T042 + T037 adapter + Slice 1 model-ID resolution). Edge-test audit found the provenance-label mapping untested directly — extracted to a pure module with pinned tests.
+
+- [X] T090 Provenance labels extracted to `src/ui/provenance.ts` (pure) and pinned by tests: exact ON DEVICE / IN CLOUD wording, distinct strict-mode labels, TEMPLATE fallback, and unknown/unrecognised provenance NEVER mislabeled as local or cloud ("Source not confirmed"). 5 tests. per Slice 5 acceptance (missing)
+- [X] T091 Slice 5 edge-test mapping verified in existing suites: empty JSON / malformed (validator + T042), missing field / extra field / long strings / unsafe wording (T031), invalid activity ID (allowlist drop + FSM), suggested activity deleted mid-session (allowlist validated at generation; FSM rejects non-allowlisted selection), local generation error / cloud fallback (T042 + smoke), consent revoked before new request (per-request routing T032), late/stale response (T038 isStale tests), repeated generate click (UI disables while generating + late-response discard). Same output shape local/cloud (shared schema §2); PREFER_ON_DEVICE source read from result.response.inferenceSource (T037/D3). per Slice 5 acceptance (verified)

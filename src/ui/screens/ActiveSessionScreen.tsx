@@ -14,6 +14,7 @@ import { dispatchTransition, shouldTransitionToWarning, type WorkflowEventWithou
 import { detectClockAnomaly } from "@/domain/time/countdown";
 import { formatCountdown, computeRemainingMs } from "@/domain/time/countdown";
 import type { Session, TransitionPlanResult } from "@/domain/types";
+import { provenanceLabel } from "@/ui/provenance";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
 
@@ -336,19 +337,3 @@ export function ActiveSessionScreen() {
   );
 }
 
-function provenanceLabel(p: TransitionPlanResult["provenance"]): string {
-  switch (p) {
-    case "on_device":
-      return "ON DEVICE · Generated on this device";
-    case "in_cloud":
-      return "IN CLOUD · Used cloud fallback";
-    case "local_only":
-      return "LOCAL-ONLY MODE";
-    case "cloud_only":
-      return "CLOUD REVIEW";
-    case "template":
-      return "TEMPLATE · Deterministic fallback";
-    default:
-      return "Source not confirmed";
-  }
-}
