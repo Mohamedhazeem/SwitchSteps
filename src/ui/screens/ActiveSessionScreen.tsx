@@ -15,6 +15,8 @@ import { detectClockAnomaly } from "@/domain/time/countdown";
 import { formatCountdown, computeRemainingMs } from "@/domain/time/countdown";
 import type { Session, TransitionPlanResult } from "@/domain/types";
 import { provenanceLabel } from "@/ui/provenance";
+import { readinessActionFor } from "@/ui/readiness";
+import { probeLocalModelAvailability } from "@/adapters/platform/availability";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
 
@@ -28,6 +30,10 @@ export function ActiveSessionScreen() {
   const [clockAnomaly, setClockAnomaly] = useState(false);
   const [planResult, setPlanResult] = useState<TransitionPlanResult | null>(null);
   const [generating, setGenerating] = useState(false);
+  // Slice 6: readiness states for the session flow (non-blocking; dismissable).
+  const [readiness, setReadiness] = useState<import("@/domain/types").ReadinessState | null>(null);
+  const [preparing, setPreparing] = useState<number | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const tickRef = useRef<number | null>(null);
   const prevStateRef = useRef<string | null>(null);
 
@@ -124,6 +130,31 @@ export function ActiveSessionScreen() {
     },
     [session, repos, clock, newId],
   );
+
+  // Probe readiness when the transition step is reached (same options as generation).
+  useEffect(() => {
+    if (session?.state !== "ALTERNATIVE_SELECTION") return;
+    probeLocalModelAvailability().then(setReadiness);
+  }, [session?.state]);
+
+  async function prepareLocalModel() {
+    setPreparing(0);
+    try {
+      const planner = plannerFor(consentMode());
+      await planner.prepare((p) => setPreparing(Math.round(p * 100)));
+      setPreparing(100);
+      setReadiness("available");
+    } catch {
+      // Download interrupted/failed — honest error; templates remain available (EC-06).
+      setReadiness("unknown");
+    } finally {
+      window.setTimeout(() => setPreparing(null), 1500);
+    }
+  }
+
+  function consentMode(): "PREFER_ON_DEVICE" | "ONLY_ON_DEVICE" {
+    return config?.cloudFallbackConsent === true ? "PREFER_ON_DEVICE" : "ONLY_ON_DEVICE";
+  }
 
   async function generatePlan(useTemplateInstead = false) {
     if (!session || !config) return;
@@ -285,6 +316,40 @@ export function ActiveSessionScreen() {
           />
           <section className="card" aria-labelledby="transition-card">
             <h2 id="transition-card">Transition suggestion</h2>
+            {readiness && readinessActionFor(readiness) !== "ready" && !bannerDismissed && (
+              <div className="card" role="status" aria-label="Local AI readiness" style={{ background: "var(--surface)" }}>
+                {readinessActionFor(readiness) === "prepare" && (
+                  <>
+                    <p className="muted">The local AI can be downloaded to answer on this device.</p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                      <button className="secondary" data-primary-action2 onClick={prepareLocalModel} disabled={preparing !== null}>
+                        {preparing === null ? "Prepare local AI" : `Preparing… ${preparing}%`}
+                      </button>
+                      <button className="secondary" onClick={() => setBannerDismissed(true)}>
+                        Dismiss (use templates)
+                      </button>
+                    </div>
+                  </>
+                )}
+                {readinessActionFor(readiness) === "downloading" && (
+                  <p className="muted">
+                    Local AI is downloading ({preparing ?? 0}%). You can dismiss this and use a template right away —
+                    the transition never waits on the download.
+                  </p>
+                )}
+                {readinessActionFor(readiness) === "template" && (
+                  <p className="muted">
+                    Local AI is unavailable on this device, so suggestions use the deterministic template. Nothing is
+                    claimed about local execution.
+                  </p>
+                )}
+                {preparing !== null && readinessActionFor(readiness) === "prepare" && (
+                  <p className="muted" role="status" aria-live="polite">
+                    Download progress: {preparing}% — abandoning this never affects the session.
+                  </p>
+                )}
+              </div>
+            )}
             <button className="secondary" onClick={() => generatePlan()} disabled={generating}>
               {generating ? "Generating…" : "Show transition suggestion"}
             </button>

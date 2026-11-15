@@ -60,6 +60,33 @@ export class FirebaseHybridPlanner implements TransitionPlanner {
     private readonly fallbackPlan: (request: TransitionPlanRequest) => TransitionPlanResult,
   ) {}
 
+  /** Slice 6 acceptance #1: initialization invoked (at most once) before any AI request. */
+  private initPromise: Promise<void> | null = null;
+
+  private async ensureInitialized(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = (async () => {
+        const { getAI, getGenerativeModel, GoogleAIBackend } = await import("firebase/ai");
+        const { initFirebase } = await import("@/adapters/cloud/firebase");
+        const { app } = initFirebase();
+        const ai = getAI(app, { backend: new GoogleAIBackend() });
+        const model = getGenerativeModel(ai, modelConfigFor(this.mode) as never);
+        const withInit = model as unknown as {
+          initializeDeviceModel: (cb?: (p: unknown) => void) => Promise<void>;
+        };
+        await withInit.initializeDeviceModel((p: unknown) => {
+          if (typeof p === "number") this.onProgress?.(p);
+        });
+      })().catch((err) => {
+        this.initPromise = null; // allow retry after a failed/interrupted download (EC-06)
+        throw err;
+      });
+    }
+    return this.initPromise;
+  }
+
+  private onProgress?: (p: number) => void;
+
   async readiness(): Promise<ReadinessState> {
     // Chrome-side readiness probe; any unrecognised value is "unknown" (honest, research D5).
     try {
@@ -74,21 +101,16 @@ export class FirebaseHybridPlanner implements TransitionPlanner {
 
   /** Must be called after/on a user interaction (research D5 user-activation requirement). */
   async prepare(onProgress?: (p: number) => void): Promise<void> {
-    const { getAI, getGenerativeModel, GoogleAIBackend } = await import("firebase/ai");
-    const { initFirebase } = await import("@/adapters/cloud/firebase");
-    const { app } = initFirebase();
-    const ai = getAI(app, { backend: new GoogleAIBackend() });
-    const model = getGenerativeModel(ai, modelConfigFor(this.mode) as never);
-    const withInit = model as unknown as {
-      initializeDeviceModel: (cb?: (p: unknown) => void) => Promise<void>;
-    };
-    await withInit.initializeDeviceModel((p: unknown) => {
-      if (onProgress && typeof p === "number") onProgress(p);
-    });
+    this.onProgress = onProgress;
+    await this.ensureInitialized();
   }
 
   async generatePlan(request: TransitionPlanRequest, signal?: AbortSignal): Promise<TransitionPlanResult> {
     try {
+      // Slice 6 acceptance #1: no AI request before initialization has been
+      // invoked. Generation is always click-triggered, so user activation holds
+      // (research D5). An initialization failure degrades to the template.
+      await this.ensureInitialized().catch(() => undefined);
       const { getAI, getGenerativeModel, GoogleAIBackend } = await import("firebase/ai");
       const { initFirebase } = await import("@/adapters/cloud/firebase");
       const { app } = initFirebase(); // Throws ConfigError without env → template fallback (EC-11).

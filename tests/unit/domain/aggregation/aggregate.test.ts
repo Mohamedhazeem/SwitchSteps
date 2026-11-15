@@ -105,3 +105,55 @@ describe("aggregateForWindow (FR-030)", () => {
     expect(agg.advanceChoiceUsageCount).toBe(1);
   });
 });
+
+describe("Slice 7 edge additions (T096/T097)", () => {
+  const offset0 = () => ({ windowDays: 7 as const, now: NOW, timezone: "UTC", utcOffsetMinutes: 0 });
+
+  it("all sessions cancelled → eligible 0, gate blocked (EC-36)", () => {
+    const sessions = [completedSession(1, 10, "cancelled"), completedSession(2, 10, "cancelled")];
+    const agg = aggregateForWindow(sessions, offset0());
+    expect(agg.eligibleCompletedCount).toBe(0);
+    expect(agg.countsByOutcome["cancelled"]).toBe(2);
+    expect(passesMinimumDataGate(agg)).toBe(false);
+  });
+
+  it("duplicate sessionIds are deduplicated before counting (EC-33 family)", () => {
+    const s = completedSession(1, 10, "completed");
+    const agg = aggregateForWindow([s, { ...s }, { ...s }], offset0());
+    expect(agg.eligibleCompletedCount).toBe(1);
+  });
+
+  it("records with missing/invalid timestamps are skipped, never NaN (EC-36)", () => {
+    const broken = [
+      { ...completedSession(1), endTimestamp: Number.NaN },
+      { ...completedSession(2), endTimestamp: undefined as unknown as number },
+    ];
+    const agg = aggregateForWindow(broken as Session[], offset0());
+    expect(agg.eligibleCompletedCount).toBe(0);
+    expect(Number.isNaN(agg.distinctActiveDays)).toBe(false);
+  });
+
+  it("extension counts are reported honestly via extended_completed outcomes", () => {
+    const extended = {
+      ...completedSession(1, 10, "completed"),
+      extensionCount: 1,
+      outcome: { outcome: "extended_completed" as const, endedAt: 1 },
+    };
+    const agg = aggregateForWindow([extended, completedSession(2, 18, "completed")], offset0());
+    expect(agg.countsByOutcome["extended_completed"]).toBe(1);
+    expect(agg.countsByOutcome["completed"]).toBe(1);
+  });
+
+  it("DST-transition window: offset applied consistently to buckets and dates (EC-17)", () => {
+    // One aggregation call uses the caller-provided offset (the family clock's
+    // current UTC offset). Both UTC instants map to the same local calendar day
+    // and the same local wall-clock hour — consistent across the DST shift.
+    const sessions = [
+      { ...completedSession(1, 10, "completed"), endTimestamp: Date.UTC(2026, 2, 29, 13, 30) }, // 14:30 local
+      { ...completedSession(2, 14, "completed"), endTimestamp: Date.UTC(2026, 2, 29, 12, 30) }, // 13:30 local
+    ];
+    const agg = aggregateForWindow(sessions, { windowDays: 7, now: Date.UTC(2026, 2, 29, 12), timezone: "Europe/Berlin", utcOffsetMinutes: 60 });
+    expect(agg.countsByTimeOfDayBucket["afternoon"]).toBe(2);
+    expect(agg.distinctActiveDays).toBe(1);
+  });
+});
