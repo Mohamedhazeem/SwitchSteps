@@ -1,81 +1,210 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   SwitchSteps design tokens — warm family theme.
+   Semantic CSS variables flip automatically for `prefers-color-scheme: dark`;
+   they are exposed to Tailwind through the inline `@theme` block below so
+   utilities like `bg-card` / `text-muted` track the active palette.
+
+   Source tones (device / cloud / template / unknown) are always paired with
+   a glyph + verbatim text label in the UI — colour is never the sole
+   indicator (Slice 10 contract, pinned by tests).
+--------------------------------------------------------------------------- */
 :root {
-  --fg: #1d2733;
-  --muted: #4a5a6a;
-  --accent: #2f6f4f;
-  --accent-strong: #24573e;
-  --surface: #f4f7f8;
+  --bg: #faf5ee;
+  --bg-soft: #f1e9db;
   --card: #ffffff;
-  --border: #c9d4dd;
-  --danger: #a33a3a;
-  --focus: #1a4f8a;
-
-  /* Source tones — always paired with an icon + full text label (never colour-only). */
-  --tone-device: #1f5f8b;
-  --tone-device-bg: #e7f1f8;
-  --tone-cloud: #6a3d9a;
-  --tone-cloud-bg: #f1eafb;
-  --tone-template: #5a4a1f;
-  --tone-template-bg: #f7f1dc;
-  --tone-unknown: #5a6b7d;
-  --tone-unknown-bg: #eef1f4;
-
-  --radius: 12px;
+  --fg: #2b3438;
+  --muted: #5f6d69;
+  --line: #e6dfd2;
+  --primary: #2a9d8f;
+  --primary-strong: #1e7c71;
+  --primary-soft: #dcf0eb;
+  --accent: #e76f51;
+  --accent-soft: #fbe7df;
+  --warn: #9a5b0b;
+  --warn-bg: #fdf1dc;
+  --danger: #c0433c;
+  --danger-strong: #9c332d;
+  --focus: #1d6fb8;
+  --device: #1f5f8b;
+  --device-bg: #e7f1f8;
+  --cloud: #6a3d9a;
+  --cloud-bg: #f1eafb;
+  --template: #8a6d1f;
+  --template-bg: #f7f1dc;
+  --unknown: #55636f;
+  --unknown-bg: #eef1f4;
+  --skeleton: #ebe3d5;
 }
 
-* {
-  box-sizing: border-box;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181b;
+    --bg-soft: #1a2326;
+    --card: #1c262a;
+    --fg: #e8eeec;
+    --muted: #9fb0ab;
+    --line: #2c393e;
+    --primary: #3cb2a3;
+    --primary-strong: #5fc9bb;
+    --primary-soft: #143530;
+    --accent: #e88a6d;
+    --accent-soft: #3d231b;
+    --warn: #f2b45c;
+    --warn-bg: #322510;
+    --danger: #e2695f;
+    --danger-strong: #ef8a81;
+    --focus: #6cb2f0;
+    --device: #85bce0;
+    --device-bg: #142c3d;
+    --cloud: #b48ee0;
+    --cloud-bg: #251938;
+    --template: #d9b95e;
+    --template-bg: #2e2612;
+    --unknown: #9fb0ab;
+    --unknown-bg: #212c30;
+    --skeleton: #263439;
+  }
 }
 
-html {
+@theme inline {
+  --color-surface: var(--bg);
+  --color-surface-soft: var(--bg-soft);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-focus: var(--focus);
+  --color-device: var(--device);
+  --color-device-bg: var(--device-bg);
+  --color-cloud: var(--cloud);
+  --color-cloud-bg: var(--cloud-bg);
+  --color-template: var(--template);
+  --color-template-bg: var(--template-bg);
+  --color-unknown: var(--unknown);
+  --color-unknown-bg: var(--unknown-bg);
+  --color-skeleton: var(--skeleton);
+
+  --font-sans: var(--font-nunito), ui-rounded, "Segoe UI", system-ui, sans-serif;
+
+  /* Animations — transform/opacity only (no layout shift); every one of them
+     is neutralised by the prefers-reduced-motion kill switch below. */
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.25s ease-out both;
+  --animate-pop: pop 0.3s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-soft: pulse-soft 2.2s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
   /* Respect user font-size preferences; never shrink text on orientation change. */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-surface text-fg font-sans antialiased;
+  }
+
+  /* Global visible focus indicator (Slice 10 a11y contract). */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--fg);
+  }
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1rem;
-  color: var(--fg);
-  background: var(--surface);
-  line-height: 1.5;
+@layer components {
+  /* Action-button rows: equal-width buttons with consistent spacing.
+     basis-44 keeps two buttons side by side where space allows and wraps
+     them full-width on narrow screens — no ragged mixed widths. */
+  .btn-row {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .btn-row > * {
+    @apply flex-1 basis-44;
+  }
+
+  /* Form control baseline shared by screens (inputs, selects). */
+  .field {
+    @apply w-full min-h-11 rounded-xl border border-line bg-card px-3 py-2 text-fg transition-colors duration-150 hover:border-muted/50 placeholder:text-muted/60;
+  }
+
+  /* Radios / checkboxes are controls, not full-width fields. */
+  .field[type="radio"],
+  .field[type="checkbox"] {
+    @apply w-5 h-5 min-h-0 accent-primary;
+  }
 }
 
-/* Desktop-first: a single comfortable reading column with a clear focal point.
-   On narrow screens the same column simply fills the viewport (see media query). */
-.page {
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
-}
-
-h1 {
-  font-size: 1.75rem;
-  margin: 0.5rem 0 1rem;
-}
-
-h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.5rem;
-}
-
-h3 {
-  font-size: 1.05rem;
-  margin: 1rem 0 0.4rem;
-}
-
-p {
-  margin: 0.5rem 0;
-}
-
-.muted {
-  color: var(--muted);
-}
-
+/* Skip link — visually hidden until focused (targets #main-content). */
 .skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
+  z-index: 50;
   background: var(--focus);
   color: #fff;
   padding: 0.5rem 1rem;
@@ -84,239 +213,14 @@ p {
 
 .skip-link:focus {
   left: 0;
-  z-index: 10;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  background: var(--accent);
-  color: #fff;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  padding: 0.6rem 1.1rem;
-  cursor: pointer;
-  min-height: 2.75rem; /* comfortable touch target */
-}
-
-button:hover:not(:disabled) {
-  background: var(--accent-strong);
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-a:focus-visible,
-[tabindex]:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-button.secondary {
-  background: transparent;
-  color: var(--accent-strong);
-  border: 1px solid var(--accent);
-}
-
-button.secondary:hover:not(:disabled) {
-  background: #e6efe9;
-}
-
-button.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-}
-
-button.danger:hover:not(:disabled) {
-  background: #883030;
-}
-
-input,
-select,
-textarea {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.5rem 0.7rem;
-  background: #fff;
-  width: 100%;
-  min-height: 2.75rem;
-}
-
-/* Radios / checkboxes are controls, not full-width fields. */
-input[type="radio"],
-input[type="checkbox"] {
-  width: auto;
-  min-height: auto;
-  margin-right: 0.5rem;
-}
-
-label {
-  display: inline-block;
-  margin: 0.35rem 0;
-}
-
-.radio-row {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin: 0.35rem 0;
-}
-
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.5rem 0;
-}
-
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.1rem 1.15rem;
-  margin: 1rem 0;
-  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.05);
-}
-
-.status {
-  font-weight: 600;
-}
-
-/* Status is never colour-only: every state also carries an icon/text label. */
-.chip {
-  display: inline-block;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.15rem 0.7rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  background: #fff;
-  text-decoration: none;
-  color: var(--fg);
-}
-
-/* Visual source indicator (Slice 10): tone + glyph + verbatim label. */
-.chip.source {
-  border-width: 1px 1px 1px 5px;
-  border-radius: 8px;
-  padding: 0.25rem 0.7rem;
-  background: var(--tone-unknown-bg);
-  border-color: var(--tone-unknown);
-  color: var(--fg);
-}
-
-.chip.source[data-tone="device"] {
-  background: var(--tone-device-bg);
-  border-color: var(--tone-device);
-}
-
-.chip.source[data-tone="cloud"] {
-  background: var(--tone-cloud-bg);
-  border-color: var(--tone-cloud);
-}
-
-.chip.source[data-tone="template"] {
-  background: var(--tone-template-bg);
-  border-color: var(--tone-template);
-}
-
-.countdown {
-  font-size: 3rem;
+/* Countdown digits: tabular so the layout never jitters as seconds tick. */
+.countdown-digits {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  margin: 0.25rem 0;
 }
 
-.warning-banner {
-  border: 2px solid var(--fg);
-  background: #fff3cd;
-  padding: 0.7rem 0.9rem;
-  border-radius: 10px;
-}
-
-/* Inline confirmation dialog (Slice 10). */
-.confirm {
-  border: 2px solid var(--fg);
-  background: var(--card);
-  border-radius: var(--radius);
-  padding: 0.9rem 1rem;
-  margin: 0.75rem 0 0;
-}
-
-.confirm:focus {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Suggested model wording — visually distinct, plain text, not a command. */
-.suggestion {
-  margin-top: 0.85rem;
-  border-left: 4px solid var(--tone-unknown);
-  background: var(--surface);
-  border-radius: 8px;
-  padding: 0.75rem 0.9rem;
-}
-
-.suggestion-note {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin: 0.4rem 0 0.6rem;
-}
-
-/* Honest platform disclosure (Slice 10). */
-.platform-notice {
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--tone-unknown);
-  background: var(--tone-unknown-bg);
-  border-radius: 8px;
-  padding: 0.6rem 0.85rem;
-  font-size: 0.9rem;
-  margin: 0.5rem 0 1rem;
-}
-
-.platform-notice[data-tone="warn"] {
-  border-left-color: var(--tone-template);
-  background: var(--tone-template-bg);
-}
-
-/* Narrow / mobile layout: cloud-only fallback interface, single column. */
-@media (max-width: 700px) {
-  .page {
-    padding: 1rem 0.9rem 3rem;
-  }
-
-  h1 {
-    font-size: 1.5rem;
-  }
-
-  .countdown {
-    font-size: 2.4rem;
-  }
-
-  .button-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .button-row button {
-    width: 100%;
-  }
-}
-
-/* Respect the user's reduced-motion preference. */
+/* Respect the user's reduced-motion preference: kill every animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -330,20 +234,18 @@ label {
 /* High-contrast preference: strengthen boundaries and text. */
 @media (prefers-contrast: more) {
   :root {
-    --border: #000000;
-    --muted: #1d2733;
+    --line: #000000;
+    --muted: #2b3438;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --line: #ffffff;
+    --muted: #e8eeec;
   }
 
-  .card,
-  .chip,
-  input,
-  select,
-  textarea,
-  .platform-notice {
-    border-width: 2px;
-  }
-
-  button {
+  .field {
     border-width: 2px;
   }
 }
