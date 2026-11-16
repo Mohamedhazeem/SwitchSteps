@@ -30,12 +30,15 @@ export const DEMO_CONFIG: ParentConfiguration = {
  */
 export function demoHistory(now: number): Session[] {
   const sessions: Session[] = [];
+  // Two sessions on each of five distinct local calendar days → ten completed
+  // transitions across five days, so the routine-review gate (>=8 across >=3
+  // days) passes deterministically. (Slice 11 fix: the earlier loop produced
+  // ten sessions on only two days, which failed the >=3-day gate.)
   const dayOffsets = [1, 2, 3, 4, 5];
-  const hours = [9, 11, 14, 16, 19];
+  const hours = [10, 16];
   let i = 0;
   for (const d of dayOffsets) {
     for (const h of hours) {
-      if (i >= 10) break;
       const end = now - d * 24 * 60 * 60_000 - (20 - h) * 60 * 60_000;
       sessions.push({
         sessionId: `demo-session-${++i}`,

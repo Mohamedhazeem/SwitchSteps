@@ -2,6 +2,7 @@
   "name": "switchsteps",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "SwitchSteps — hybrid screen-time transition coach for families",
   "scripts": {
     "dev": "next dev",

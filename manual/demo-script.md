@@ -10,9 +10,10 @@
 | 17–24s | Select an approved next activity. |
 | 24–30s | Confirm "We started this activity"; show the recorded outcome in history. |
 
-Seeding: `src/config/demoHousehold.ts` exports `DEMO_CONFIG` and `demoHistory(now)`; load them into
-IndexedDB before recording (a small seed utility or console import of the export JSON — never
-commit personal data).
+Seeding: open **`/demo`** and choose "Replace local data with demo household" (a dev tool that
+replaces only this browser's local data). It loads `DEMO_CONFIG` + one active session (~2 minutes
+left) + `demoHistory(now)` (ten completed transitions across five days) from
+`src/config/demoHousehold.ts` via `seedDemoHousehold`. Never commit personal data.
 
 ## Extended demo — cloud routine review
 
