@@ -8,6 +8,7 @@
 
 import type { TransitionPlanResult } from "@/domain/types";
 import { provenancePresentation } from "@/ui/provenance";
+import { Chip } from "@/ui/components/ui/Chip";
 
 export const SUGGESTION_NOTE =
   "These are suggestions from the model — not instructions or commands from SwitchSteps. You choose what to say and do; the app never acts on them.";
@@ -15,18 +16,22 @@ export const SUGGESTION_NOTE =
 export function TransitionSuggestion({ result }: { result: TransitionPlanResult }) {
   const p = provenancePresentation(result.provenance);
   return (
-    <div className="suggestion" role="group" aria-label="Suggested wording">
-      <span className="chip source" data-tone={p.tone}>
+    <div
+      className="animate-pop mt-4 rounded-xl border border-line border-l-[5px] border-l-unknown bg-surface-soft p-4 sm:p-5"
+      role="group"
+      aria-label="Suggested wording"
+    >
+      <Chip tone={p.tone}>
         <span aria-hidden="true">{p.icon}</span> {p.label}
-      </span>
-      <p className="suggestion-note">{SUGGESTION_NOTE}</p>
-      <p>
+      </Chip>
+      <p className="mt-3 text-sm text-muted">{SUGGESTION_NOTE}</p>
+      <p className="mt-2">
         <strong>For the child:</strong> {result.plan.childLine}
       </p>
-      <p>
+      <p className="mt-2">
         <strong>For the parent:</strong> {result.plan.parentLine}
       </p>
-      <p>
+      <p className="mt-2">
         <strong>Save cue:</strong> {result.plan.saveCue}
       </p>
     </div>

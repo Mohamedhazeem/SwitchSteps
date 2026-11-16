@@ -26,8 +26,17 @@ export function PlatformNotice() {
 
   if (!notice) return null;
 
+  const toneClasses =
+    notice.tone === "warn"
+      ? "border-l-template bg-template-bg"
+      : "border-l-unknown bg-unknown-bg";
+
   return (
-    <p className="platform-notice" data-tone={notice.tone} role="note">
+    <p
+      className={`animate-fade-in mt-3 rounded-xl border border-line border-l-[5px] p-3 text-sm leading-relaxed ${toneClasses}`}
+      data-tone={notice.tone}
+      role="note"
+    >
       <span aria-hidden="true">{notice.tone === "warn" ? "⚠ " : "ℹ "}</span>
       {notice.message}
     </p>

@@ -11,6 +11,8 @@ import type { Repositories } from "@/domain/ports";
 import type { TransitionPlanner } from "@/adapters/ai/planner";
 import { TemplatePlanner } from "@/adapters/ai/templatePlanner";
 import { FirebaseHybridPlanner, templateFallback } from "@/adapters/ai/hybridPlanner";
+import { ErrorBoundary } from "@/ui/components/ui/ErrorBoundary";
+import { SkeletonCard } from "@/ui/components/ui/Skeleton";
 
 export interface AppServices {
   repos: Repositories;
@@ -70,26 +72,34 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   if (initError) {
     return (
-      <main className="page" role="alert">
-        <h1>Storage problem</h1>
-        <p>{initError}</p>
-        <p className="muted">No data has been lost. Please reload to retry, or check browser storage settings.</p>
+      <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6 sm:px-6" role="alert">
+        <h1 className="text-2xl font-extrabold tracking-tight">Storage problem</h1>
+        <div className="animate-fade-up mt-4 rounded-2xl border-2 border-fg/70 bg-warn-bg p-4 text-sm leading-relaxed sm:p-5">
+          <p>{initError}</p>
+          <p className="mt-2 text-muted">No data has been lost. Please reload to retry, or check browser storage settings.</p>
+        </div>
       </main>
     );
   }
 
   if (!services) {
     return (
-      <main className="page" aria-busy="true">
-        <h1>SwitchSteps</h1>
-        <p className="muted" role="status" aria-live="polite">
+      <main className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-16 pt-6 sm:px-6" aria-busy="true">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">SwitchSteps</h1>
+        <p className="text-muted" role="status" aria-live="polite">
           Starting up…
         </p>
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={2} />
       </main>
     );
   }
 
-  return <AppContext.Provider value={services}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={services}>
+      <ErrorBoundary>{children}</ErrorBoundary>
+    </AppContext.Provider>
+  );
 }
 
 export function useServices(): AppServices {

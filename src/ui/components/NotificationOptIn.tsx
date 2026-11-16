@@ -5,6 +5,7 @@
 // in-app workflow (EC-18b).
 
 import { useEffect, useState } from "react";
+import { Button } from "@/ui/components/ui/Button";
 
 type PermState = "default" | "granted" | "denied" | "unsupported";
 
@@ -29,26 +30,32 @@ export function NotificationOptIn() {
   return (
     <div>
       {state === "unsupported" && (
-        <p className="muted">Notifications aren&apos;t available in this browser. The in-app countdown and warnings work fully without them.</p>
+        <p className="mt-2 text-sm text-muted">
+          Notifications aren&apos;t available in this browser. The in-app countdown and warnings work fully without them.
+        </p>
       )}
-      {state === "granted" && <p className="status" role="status">✓ Reminders enabled (in-app workflow unchanged)</p>}
+      {state === "granted" && (
+        <p className="mt-2 font-semibold" role="status">
+          ✓ Reminders enabled (in-app workflow unchanged)
+        </p>
+      )}
       {state === "denied" && (
-        <p className="muted" role="status">
+        <p className="mt-2 text-sm text-muted" role="status">
           Reminders are blocked in browser settings. The in-app countdown and warnings work fully without them.
         </p>
       )}
       {(state === "default" || showExplain) && (
-        <div>
-          <button
-            className="secondary"
+        <div className="mt-2">
+          <Button
+            variant="secondary"
             onClick={() => {
               setShowExplain(true);
               request();
             }}
           >
             Enable reminders
-          </button>
-          <p className="muted">
+          </Button>
+          <p className="mt-2 text-sm text-muted">
             Reminders let the browser show a banner when the warning period starts. Everything works without them —
             SwitchSteps never relies on the browser being open.
           </p>
