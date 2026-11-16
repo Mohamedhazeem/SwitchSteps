@@ -15,6 +15,6 @@
       "invoke_separator": "."
     }
   },
-  "integration": "zcode",
-  "default_integration": "zcode"
+  "integration": "opencode",
+  "default_integration": "opencode"
 }
