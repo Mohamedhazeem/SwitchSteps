@@ -17,6 +17,10 @@ import type { Session, TransitionPlanResult } from "@/domain/types";
 import { readinessActionFor } from "@/ui/readiness";
 import { PlatformNotice } from "@/ui/components/PlatformNotice";
 import { TransitionSuggestion } from "@/ui/components/TransitionSuggestion";
+import { Button } from "@/ui/components/ui/Button";
+import { Card } from "@/ui/components/ui/Card";
+import { PageHeader } from "@/ui/components/ui/PageHeader";
+import { Skeleton } from "@/ui/components/ui/Skeleton";
 import { probeLocalModelAvailability } from "@/adapters/platform/availability";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
@@ -220,10 +224,13 @@ export function ActiveSessionScreen() {
 
   if (!session) {
     return (
-      <main className="page">
-        <h1>Session</h1>
-        <p className="muted">No active session.</p>
-        <Link href="/" className="chip">
+      <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+        <PageHeader>Session</PageHeader>
+        <p className="mt-2 text-muted">No active session.</p>
+        <Link
+          href="/"
+          className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-primary/60 px-4 font-semibold text-primary-strong transition hover:bg-primary-soft"
+        >
           Back to home
         </Link>
       </main>
@@ -232,76 +239,86 @@ export function ActiveSessionScreen() {
 
   const terminal = session.outcome;
   const configApproved = config?.approvedAlternatives ?? [];
+  const overtime = remainingMs <= 0;
 
   return (
-    <main className="page">
-      <h1>Session — {session.activityLabel}</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <PageHeader>Session — {session.activityLabel}</PageHeader>
       <PlatformNotice />
 
       {clockAnomaly && (
-        <section className="warning-banner" role="alert">
-          <p>
+        <div role="alert" className="animate-fade-up mt-4 rounded-xl border-2 border-fg/70 bg-warn-bg p-3.5">
+          <p className="text-sm">
             ⚠ This session&apos;s timing looks unusual (clock change or long pause). How should it be recorded?
           </p>
-          <div style={{ display: "flex", gap: "0.5rem" }}>
-            <button onClick={() => setClockAnomaly(false)}>Continue as-is</button>
-            <button className="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })}>
+          <div className="btn-row mt-3">
+            <Button onClick={() => setClockAnomaly(false)}>Continue as-is</Button>
+            <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })}>
               Cancel session
-            </button>
+            </Button>
           </div>
-        </section>
+        </div>
       )}
 
       {!terminal && (
-        <section className="card" aria-label="Countdown">
-          <p className="countdown" role="timer" aria-live="off">
+        <Card
+          aria-label="Countdown"
+          className={`mt-5 text-center ${overtime ? "border-warn bg-warn-bg/50" : ""}`}
+        >
+          <p
+            className={`countdown-digits text-6xl font-extrabold tracking-tight sm:text-7xl ${overtime ? "text-warn animate-pulse-soft" : "text-primary-strong"}`}
+            role="timer"
+            aria-live="off"
+          >
             {formatCountdown(remainingMs)}
           </p>
-          <p className="muted">
-            {remainingMs <= 0
+          <p className="mt-1 text-sm text-muted">
+            {overtime
               ? "Time is up — the countdown continues below; reminders are not device enforcement."
               : `About ${Math.max(0, Math.ceil(remainingMs / 60000))} min remaining`}
           </p>
-          {remainingMs <= 0 && (
-            <div role="alertdialog" aria-label="Session ended without completion" style={{ marginTop: "0.5rem" }}>
-              <p>
+          {overtime && (
+            <div role="alertdialog" aria-label="Session ended without completion" className="mt-4 text-left">
+              <p className="text-sm">
                 This session ended without a confirmed transition. Record it honestly: it will be shown as
                 “ended without completion”, never counted as a success and never as a failure of the child.
               </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                <button className="secondary" data-primary-action onClick={() => act({ type: "SESSION_ABANDONED" })} disabled={busy}>
+              <div className="btn-row mt-3">
+                <Button variant="secondary" data-primary-action onClick={() => act({ type: "SESSION_ABANDONED" })} disabled={busy}>
                   End without completing
-                </button>
-                <button className="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
+                </Button>
+                <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
                   Cancel session
-                </button>
+                </Button>
               </div>
             </div>
           )}
           {session.state === "ACTIVE" && config && remainingMs <= config.warningThresholdMinutes * 60000 && (
-            <p className="warning-banner status" role="status">
+            <p className="mt-4 rounded-xl bg-warn-bg px-3 py-2 text-sm font-semibold" role="status">
               ⚠ WARNING PERIOD — save-point step is starting (text + icon, never colour-only)
             </p>
           )}
-        </section>
+        </Card>
       )}
 
       {session.state === "ACTIVE" && !terminal && (
-        <section className="card" aria-label="Session controls">
-          <p className="muted">Extensions used: {session.extensionCount}/{config?.extensionPolicy.maxCount ?? 2}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-            <button
-              className="secondary"
+        <Card aria-label="Session controls" className="mt-5">
+          <p className="text-sm text-muted">
+            Extensions used: {session.extensionCount}/{config?.extensionPolicy.maxCount ?? 2}
+          </p>
+          <div className="btn-row mt-3">
+            <Button
+              variant="secondary"
               onClick={() => config && act({ type: "EXTENSION_REQUESTED", minutes: config.extensionPolicy.maxMinutesEach })}
               disabled={busy || extensionRemaining <= 0}
             >
               {extensionRemaining > 0 ? `Extend +${config?.extensionPolicy.maxMinutesEach} min` : "Extension limit reached"}
-            </button>
-            <button className="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
+            </Button>
+            <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
               Cancel session
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       )}
 
       {(session.state === "SAVE_POINT_PENDING" || (session.state === "ACTIVE" && clockAnomaly)) && !terminal && (
@@ -321,77 +338,100 @@ export function ActiveSessionScreen() {
             onComplete={() => act({ type: "TRANSITION_COMPLETED" })}
             completing={busy}
           />
-          <section className="card" aria-labelledby="transition-card">
-            <h2 id="transition-card">Transition suggestion</h2>
+          <Card className="mt-5" aria-labelledby="transition-card">
+            <h2 id="transition-card" className="text-lg font-bold">
+              Transition suggestion
+            </h2>
             {readiness && readinessActionFor(readiness) !== "ready" && !bannerDismissed && (
-              <div className="card" role="status" aria-label="Local AI readiness" style={{ background: "var(--surface)" }}>
+              <div className="mt-3 rounded-xl border border-line bg-surface-soft p-4" role="status" aria-label="Local AI readiness">
                 {readinessActionFor(readiness) === "prepare" && (
                   <>
-                    <p className="muted">The local AI can be downloaded to answer on this device.</p>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                      <button className="secondary" data-primary-action2 onClick={prepareLocalModel} disabled={preparing !== null}>
+                    <p className="text-sm text-muted">The local AI can be downloaded to answer on this device.</p>
+                    <div className="btn-row mt-3">
+                      <Button variant="secondary" data-primary-action2 onClick={prepareLocalModel} disabled={preparing !== null}>
                         {preparing === null ? "Prepare local AI" : `Preparing… ${preparing}%`}
-                      </button>
-                      <button className="secondary" onClick={() => setBannerDismissed(true)}>
+                      </Button>
+                      <Button variant="secondary" onClick={() => setBannerDismissed(true)}>
                         Dismiss (use templates)
-                      </button>
+                      </Button>
                     </div>
                   </>
                 )}
                 {readinessActionFor(readiness) === "downloading" && (
-                  <p className="muted">
+                  <p className="text-sm text-muted">
                     Local AI is downloading ({preparing ?? 0}%). You can dismiss this and use a template right away —
                     the transition never waits on the download.
                   </p>
                 )}
                 {readinessActionFor(readiness) === "template" && (
-                  <p className="muted">
+                  <p className="text-sm text-muted">
                     Local AI is unavailable on this device, so suggestions use the deterministic template. Nothing is
                     claimed about local execution.
                   </p>
                 )}
                 {preparing !== null && readinessActionFor(readiness) === "prepare" && (
-                  <p className="muted" role="status" aria-live="polite">
+                  <p className="mt-2 text-sm text-muted" role="status" aria-live="polite">
                     Download progress: {preparing}% — abandoning this never affects the session.
                   </p>
                 )}
               </div>
             )}
-            <button className="secondary" onClick={() => generatePlan()} disabled={generating}>
-              {generating ? "Generating…" : "Show transition suggestion"}
-            </button>
-            <button className="secondary" onClick={() => generatePlan(true)} disabled={generating}>
-              Use template instead
-            </button>
+            <div className="btn-row mt-3">
+              <Button variant="secondary" onClick={() => generatePlan()} disabled={generating}>
+                {generating ? "Generating…" : "Show transition suggestion"}
+              </Button>
+              <Button variant="secondary" onClick={() => generatePlan(true)} disabled={generating}>
+                Use template instead
+              </Button>
+            </div>
+            {generating && (
+              <div className="mt-4 rounded-xl border border-line bg-surface-soft p-4" aria-busy="true">
+                <Skeleton className="h-5 w-40 rounded-full" />
+                <div className="mt-3 space-y-2.5">
+                  <Skeleton className="h-4 w-full rounded-full" />
+                  <Skeleton className="h-4 w-5/6 rounded-full" />
+                  <Skeleton className="h-4 w-2/3 rounded-full" />
+                </div>
+              </div>
+            )}
             {planResult && <TransitionSuggestion result={planResult} />}
-          </section>
+          </Card>
         </>
       )}
 
       {terminal && (
-        <section className="card" aria-label="Outcome" role="status">
-          <h2>
+        <Card aria-label="Outcome" role="status" className="mt-5">
+          <h2 className="text-lg font-bold">
             {terminal.outcome === "completed" && "✓ Transition completed"}
             {terminal.outcome === "extended_completed" && "✓ Transition completed (after extension)"}
             {terminal.outcome === "cancelled" && "Session cancelled"}
             {terminal.outcome === "abandoned" && "Session ended without completion"}
           </h2>
-          <p className="muted">Outcome recorded on this device. Corrections create a new audit entry; history is never silently rewritten.</p>
-          <Link href="/history" className="chip">
-            View transition history
-          </Link>{" "}
-          <Link href="/" className="chip">
-            Home
-          </Link>
-        </section>
+          <p className="mt-2 text-sm text-muted">
+            Outcome recorded on this device. Corrections create a new audit entry; history is never silently rewritten.
+          </p>
+          <div className="btn-row mt-3">
+            <Link
+              href="/history"
+              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
+            >
+              View transition history
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
+            >
+              Home
+            </Link>
+          </div>
+        </Card>
       )}
 
       {error && (
-        <p role="alert" className="muted">
+        <p role="alert" className="mt-4 text-sm text-muted">
           Action not completed: {error}
         </p>
       )}
     </main>
   );
 }
-

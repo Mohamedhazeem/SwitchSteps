@@ -10,6 +10,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Activity } from "@/domain/types";
 import { useDialogFocus } from "@/ui/useDialogFocus";
+import { Button } from "@/ui/components/ui/Button";
+import { Card } from "@/ui/components/ui/Card";
 
 export interface AlternativeSelectionProps {
   approved: Activity[];
@@ -40,55 +42,71 @@ export function AlternativeSelectionScreen({ approved, selectedId, onSelect, onC
   }, [approved, selectedId, onSelect]);
 
   return (
-    <section className="card" aria-labelledby="choose-next">
-      <h2 id="choose-next">What&apos;s next? (parent-approved choices)</h2>
+    <Card className="mt-5" aria-labelledby="choose-next">
+      <h2 id="choose-next" className="text-lg font-bold">
+        What&apos;s next? (parent-approved choices)
+      </h2>
 
       <div hidden={confirming}>
         {approved.length === 1 ? (
-          <p className="muted">
-            One option is approved: <strong>{approved[0]?.label}</strong>
+          <p className="mt-2 text-muted">
+            One option is approved: <strong className="text-fg">{approved[0]?.label}</strong>
           </p>
         ) : (
-          <fieldset>
-            <legend className="muted">Choose one</legend>
-            {approved.map((a) => (
-              <label key={a.id} className="radio-row">
-                <input
-                  type="radio"
-                  name="next-activity"
-                  value={a.id}
-                  checked={selectedId === a.id}
-                  onChange={() => select(a.id)}
-                />
-                {a.label} ({a.category})
-              </label>
-            ))}
+          <fieldset className="mt-3">
+            <legend className="text-sm text-muted">Choose one</legend>
+            <div className="mt-2 space-y-2">
+              {approved.map((a) => (
+                <label
+                  key={a.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-card px-3 transition hover:border-primary/60 has-checked:border-primary has-checked:bg-primary-soft"
+                >
+                  <input
+                    type="radio"
+                    name="next-activity"
+                    value={a.id}
+                    checked={selectedId === a.id}
+                    onChange={() => select(a.id)}
+                    className="size-5 accent-primary"
+                  />
+                  {a.label} ({a.category})
+                </label>
+              ))}
+            </div>
           </fieldset>
         )}
         {selected && (
-          <button data-primary-action ref={continueRef} onClick={() => setConfirming(true)}>
-            Continue with &ldquo;{selected.label}&rdquo;
-          </button>
+          <div className="mt-4">
+            <Button data-primary-action ref={continueRef} onClick={() => setConfirming(true)} className="w-full sm:w-auto">
+              Continue with &ldquo;{selected.label}&rdquo;
+            </Button>
+          </div>
         )}
       </div>
 
       {confirming && (
-        <div className="confirm" role="alertdialog" aria-label="Confirm transition" tabIndex={-1} ref={dialogRef}>
-          <h2 id="confirm-started">Did the next activity start?</h2>
-          <p>
+        <div
+          className="animate-fade-in mt-4 rounded-xl border-2 border-fg bg-card p-4"
+          role="alertdialog"
+          aria-label="Confirm transition"
+          tabIndex={-1}
+          ref={dialogRef}
+        >
+          <h2 className="text-lg font-bold">Did the next activity start?</h2>
+          <p className="mt-2 text-sm">
             SwitchSteps counts a transition as complete only when you confirm that{" "}
             <strong>{selected?.label}</strong> actually started. It cannot see other apps.
           </p>
-          <div className="button-row">
-            <button onClick={onComplete} disabled={completing}>
+          <div className="btn-row mt-4">
+            <Button onClick={onComplete} disabled={completing}>
               {completing ? "Recording…" : "We started this activity"}
-            </button>
-            <button className="secondary" onClick={() => setConfirming(false)}>
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
               Not yet — go back
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

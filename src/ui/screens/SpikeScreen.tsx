@@ -1,9 +1,9 @@
 "use client";
 
-// Slice 0 — hybrid feasibility spike (minimal surface, deliberately unstyled).
-// One request per trigger. Displays the ACTUAL response inferenceSource and
-// metadata-only smoke records (source, latency, category, SDK error code).
-// Failure states are visible and never crash the page (Slice 0 acceptance).
+// Slice 0 — hybrid feasibility spike (minimal surface). One request per
+// trigger. Displays the ACTUAL response inferenceSource and metadata-only
+// smoke records (source, latency, category, SDK error code). Failure states
+// are visible and never crash the page (Slice 0 acceptance).
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -13,6 +13,9 @@ import { FirebaseHybridPlanner, templateFallback } from "@/adapters/ai/hybridPla
 import { FirebaseCloudAnalyst } from "@/adapters/ai/cloudAnalyst";
 import { initFirebaseSafe } from "@/adapters/cloud/firebase";
 import { runCloudSmoke, runHybridSmoke, type SmokeMetadata } from "@/application/feasibilitySmoke";
+import { Button } from "@/ui/components/ui/Button";
+import { Card } from "@/ui/components/ui/Card";
+import { PageHeader } from "@/ui/components/ui/PageHeader";
 
 type InitState =
   | { kind: "idle" }
@@ -98,74 +101,87 @@ export function SpikeScreen() {
 
 
   return (
-    <main className="page">
-      <h1>Slice 0 — hybrid feasibility spike</h1>
-      <p className="muted">
+    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <PageHeader>Slice 0 — hybrid feasibility spike</PageHeader>
+      <p className="mt-1 text-sm text-muted">
         Minimal proof surface: one Firebase AI Logic request per trigger, actual provenance shown, metadata-only
         records. This is a development diagnostic, not product UI.
       </p>
 
-      <section className="card" aria-labelledby="init">
-        <h2 id="init">1 · Firebase AI Logic + App Check</h2>
-        <button className="secondary" onClick={initialize} disabled={busy === "init"}>
+      <Card className="mt-5" aria-labelledby="init">
+        <h2 id="init" className="text-lg font-bold">
+          1 · Firebase AI Logic + App Check
+        </h2>
+        <Button variant="secondary" className="mt-3" onClick={initialize} disabled={busy === "init"}>
           {busy === "init" ? "Initializing…" : "Initialize Firebase"}
-        </button>
+        </Button>
         {init.kind === "ok" && (
-          <p className="status" role="status">
+          <p className="mt-2 font-semibold" role="status">
             ✓ {init.detail}
           </p>
         )}
         {init.kind === "failed" && (
-          <p className="warning-banner" role="alert">
+          <p className="mt-2 rounded-xl border-2 border-fg/70 bg-warn-bg p-3 text-sm" role="alert">
             {init.message}
           </p>
         )}
-      </section>
+      </Card>
 
-      <section className="card" aria-labelledby="prepare">
-        <h2 id="prepare">2 · Prepare local model (user-activation-gated)</h2>
-        <button className="secondary" onClick={prepareLocalModel} disabled={busy === "prepare"}>
+      <Card className="mt-5" aria-labelledby="prepare">
+        <h2 id="prepare" className="text-lg font-bold">
+          2 · Prepare local model (user-activation-gated)
+        </h2>
+        <Button variant="secondary" className="mt-3" onClick={prepareLocalModel} disabled={busy === "prepare"}>
           {busy === "prepare" ? "Preparing…" : "Prepare local AI"}
-        </button>
+        </Button>
         {prepared !== null && (
-          <p className="status" role="status" aria-live="polite">
+          <p className="mt-2 font-semibold" role="status" aria-live="polite">
             Download/progress: {prepared}%
           </p>
         )}
-        <p className="muted">Readiness states are honest (available/downloadable/downloading/unavailable) — never a version string.</p>
-      </section>
+        <p className="mt-2 text-sm text-muted">
+          Readiness states are honest (available/downloadable/downloading/unavailable) — never a version string.
+        </p>
+      </Card>
 
-      <section className="card" aria-labelledby="smokes">
-        <h2 id="smokes">3 · Smoke requests (one per click)</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <button className="secondary" onClick={runHybrid} disabled={busy !== null}>
+      <Card className="mt-5" aria-labelledby="smokes">
+        <h2 id="smokes" className="text-lg font-bold">
+          3 · Smoke requests (one per click)
+        </h2>
+        <div className="btn-row mt-3">
+          <Button variant="secondary" onClick={runHybrid} disabled={busy !== null}>
             {busy === "hybrid" ? "Running…" : "Run PREFER_ON_DEVICE smoke"}
-          </button>
-          <button className="secondary" onClick={runCloud} disabled={busy !== null}>
+          </Button>
+          <Button variant="secondary" onClick={runCloud} disabled={busy !== null}>
             {busy === "cloud" ? "Running…" : "Run ONLY_IN_CLOUD smoke"}
-          </button>
+          </Button>
         </div>
-        <p className="muted">
+        <p className="mt-2 text-sm text-muted">
           Cloud fallback consent is currently {consent === true ? "ON" : "OFF"} (consent-off smokes fail honestly with
           category consent_off — never a silent cloud call).
         </p>
-      </section>
+      </Card>
 
-      <section className="card" aria-labelledby="log">
-        <h2 id="log">Metadata log (no prompt/response content)</h2>
-        {records.length === 0 && <p className="muted">No smoke runs yet.</p>}
-        <ul>
+      <Card className="mt-5" aria-labelledby="log">
+        <h2 id="log" className="text-lg font-bold">
+          Metadata log (no prompt/response content)
+        </h2>
+        {records.length === 0 && <p className="mt-2 text-sm text-muted">No smoke runs yet.</p>}
+        <ul className="mt-2 space-y-1 text-sm text-muted">
           {records.map((r, i) => (
-            <li key={i} className="muted">
+            <li key={i}>
               {r.at} · {r.kind} · {r.outcome} · source: {r.source ?? "—"} · {r.latencyMs} ms · category: {r.category}
               {r.sdkErrorCode ? ` · code: ${r.sdkErrorCode}` : ""}
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
 
-      <nav aria-label="Back">
-        <Link href="/" className="chip">
+      <nav aria-label="Back" className="mt-6 flex justify-center">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
+        >
           Home
         </Link>
       </nav>

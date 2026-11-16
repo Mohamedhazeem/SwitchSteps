@@ -11,6 +11,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useServices } from "@/ui/AppProviders";
 import type { Session } from "@/domain/types";
+import { Button } from "@/ui/components/ui/Button";
+import { Card } from "@/ui/components/ui/Card";
+import { PageHeader } from "@/ui/components/ui/PageHeader";
+import { SkeletonCard } from "@/ui/components/ui/Skeleton";
 
 const OUTCOME_TEXT: Record<string, string> = {
   completed: "✓ Completed — next activity confirmed started",
@@ -57,47 +61,56 @@ export function HistoryScreen() {
   }, [repos, attempt]);
 
   return (
-    <main className="page">
-      <h1>Transition history</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <PageHeader>Transition history</PageHeader>
 
-      <div aria-busy={!loaded}>
+      <div aria-busy={!loaded} className="mt-5">
         {!loaded && (
-          <p className="muted" role="status">
+          <p className="sr-only" role="status">
             Loading…
           </p>
         )}
-
-        {loaded && error && (
-          <div role="alert" className="warning-banner">
-            <p>Could not load transition history: {error}</p>
-            <button className="secondary" onClick={() => setAttempt((n) => n + 1)}>
-              Retry
-            </button>
+        {!loaded && (
+          <div className="space-y-4">
+            <SkeletonCard lines={2} />
+            <SkeletonCard lines={2} />
           </div>
         )}
 
-        {loaded && !error && sessions.length === 0 && <p className="muted">No transitions recorded yet.</p>}
+        {loaded && error && (
+          <div role="alert" className="rounded-xl border-2 border-fg/70 bg-warn-bg p-3.5 text-sm">
+            <p>Could not load transition history: {error}</p>
+            <Button variant="secondary" className="mt-3" onClick={() => setAttempt((n) => n + 1)}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {loaded && !error && sessions.length === 0 && <p className="text-muted">No transitions recorded yet.</p>}
 
         {loaded &&
           !error &&
           sessions.map((s) => (
-            <section className="card" key={s.sessionId} aria-label={`Session for ${s.activityLabel}`}>
+            <Card key={s.sessionId} aria-label={`Session for ${s.activityLabel}`} className="mt-4 first:mt-0">
               <p>
                 <strong>{s.activityLabel}</strong> —{" "}
                 {s.outcome ? OUTCOME_TEXT[s.outcome.outcome] : STATE_TEXT[s.state] ?? s.state}
               </p>
-              <p className="muted">
+              <p className="mt-1 text-sm text-muted">
                 {new Date(s.endTimestamp).toLocaleString()}
                 {s.extensionCount > 0 && ` · ${s.extensionCount} extension(s)`}
                 {s.saveState === "not_possible" && " · proceeded without save (acknowledged)"}
                 {s.saveState === "saved" && " · save confirmed"}
               </p>
-            </section>
+            </Card>
           ))}
       </div>
 
-      <nav aria-label="Back">
-        <Link href="/" className="chip">
+      <nav aria-label="Back" className="mt-6 flex justify-center">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
+        >
           Home
         </Link>
       </nav>
