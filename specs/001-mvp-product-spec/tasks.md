@@ -318,3 +318,42 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 
 - [X] T101 Account deletion orchestration + UI: `deleteAccountRecords` (confirmation-required, cloud records deleted, local IndexedDB intentionally kept and communicated) wired into Settings behind an explicit double-confirm; failures (not signed in, permission denied, offline) surfaced honestly, never partial-silent. Tests: `tests/unit/application/accountLifecycle.test.ts` (8). per Slice 9 build/edge tests (missing)
 - [X] T102 Remaining Slice 9 edge tests mapped to existing coverage: auth expiration (onChange→null → signed-out skip T079), sign out on report page (available()-false test), user switch on same browser (rules cross-user tests + FR-047 messaging), malicious uid in payload (rules bind auth.uid), extra Firestore fields / oversized report (rules hasOnly/size tests), delete cloud while offline (Settings catch → honest notice; accountLifecycle offline test), partial deletion (loop + surfaced failure), account deletion with local records remaining (T101 by design), invalid App Check token (classifier test). Debug token absent from source/artifacts (`audit:secrets` clean). per Slice 9 acceptance (verified)
+
+---
+
+## Phase 20: Slice 10 — Design quality, accessibility, and reliability pass (owner-directed slice)
+
+**Purpose**: Implement `docs/plan/SPECIFY_IMPLEMENTATION_ORDER.md` Slice 10 (design quality, accessibility, reliability). Focused pass — no new product scope. TDD for the new pure/logic modules; e2e for keyboard-only flow, focus restoration, and the narrow-viewport cloud-only disclosure.
+
+- [X] T103 Honest platform disclosure: `src/ui/platformNotice.ts` pure `localExecutionNotice({ layout, hasLocalModelApi })` (narrow viewport → cloud-only fallback disclosure; desktop without the local-model API → template/cloud fallback disclosure that never claims local execution; capable desktop → null) + `src/ui/components/PlatformNotice.tsx` (`role="note"`); tests `tests/unit/ui/platformNotice.test.ts`. per Slice 10 acceptance "mobile … clearly not claiming local execution there" (missing)
+- [X] T104 Dialog focus management: `src/ui/useDialogFocus.ts` (focus the dialog container on open, restore to the trigger/return target on close) wired into `SavePointScreen` (proceed-without-saving) and `AlternativeSelectionScreen` (completion confirmation); tests `tests/unit/ui/useDialogFocus.test.tsx`. per Slice 10 build "focus restoration for modal/dialogs" (missing)
+- [X] T105 Visual source indicator: `provenancePresentation()` in `src/ui/provenance.ts` (tone device/cloud/template/unknown + decorative glyph + verbatim label; `provenanceLabel` unchanged) rendered with `data-tone`; tests extend `tests/unit/ui/provenance.test.ts` — tone/icon distinct, colour never the sole indicator. per Slice 10 acceptance "colour is not the sole indicator for state/source" (missing)
+- [X] T106 AI text is a suggestion, never an application command: `src/ui/components/TransitionSuggestion.tsx` (source chip + `SUGGESTION_NOTE`, AI lines as plain text, `role="group"`, no button/heading named by AI output) used by `ActiveSessionScreen`; tests `tests/unit/ui/transitionSuggestion.test.tsx`. per Slice 10 acceptance "UI does not show AI-generated text as an application command" (missing)
+- [X] T107 Responsive desktop-first design + high-contrast + reduced-motion + text-scaling CSS pass in `src/app/globals.css` (transition focal point, responsive breakpoints, `@media (prefers-contrast: more)`, rem-based scaling, source-tone chips, visible focus); no fixed heights on text. per Slice 10 build (missing)
+- [X] T108 Bounded load states / no indefinite spinner: `HistoryScreen`, `HomeScreen`, `RoutineReviewScreen`, `SettingsScreen` handle rejected loads with an explicit error + retry instead of a permanent "Loading…"; startup/status regions use `aria-busy`/`role="status"`. per Slice 10 acceptance "no indefinite spinner" (missing)
+- [X] T109 E2E `tests/e2e/a11y-slice10.spec.ts`: keyboard-only completion with dialog focus move/restore, and narrow-viewport cloud-only disclosure with a working template flow. per Slice 10 acceptance (missing)
+- [X] T110 Slice 10 edge-test mapping + manual checklist refresh: long text/zoom, narrow viewport, keyboard-only, screen-reader labels, reduced motion, high contrast, focus lost during generation, back/forward, reconnect, slow device, multiple tabs mapped to automated/manual coverage in `manual/a11y-checklist.md`. per Slice 10 edge tests (missing)
+
+---
+
+## Phase 21: Slice 11 — Submission readiness and demo hardening (owner-directed slice)
+
+**Purpose**: Implement `docs/plan/SPECIFY_IMPLEMENTATION_ORDER.md` Slice 11 (submission readiness, demo hardening). Repo-side deliverables are done and verified; hosting, video recording, Devpost publishing, repo visibility, and Gate A/B hardware evidence remain owner actions (listed at the end).
+
+- [X] T111 Demo household fix + gate test: `demoHistory(now)` now spreads ten completed transitions across five distinct local days (was two days, which failed the ≥3-day routine-review gate); `tests/unit/application/seedDemo.test.ts` pins the gate. per Slice 11 "seeded demo household" (bug)
+- [X] T112 Demo seed path: `seedDemoHousehold()` use case + dev-only `/demo` screen (`src/ui/screens/DemoSeedScreen.tsx`, `src/app/demo/page.tsx`) that explicitly replaces local data (never cloud) with config + one active session (~2 min) + history; e2e `tests/e2e/demo-seed.spec.ts` proves an active session and a gate-passing review. per Slice 11 demo hardening (missing)
+- [X] T113 README hardened: fresh-clone quick start, static-export hosting (`out/`), Firebase + App Check + Auth + Firestore setup, Chrome/model-readiness notes, demo (with `/demo`), scripts, architecture, privacy, troubleshooting, known limitations. per Slice 11 README build (missing)
+- [X] T114 Open-source license: MIT `LICENSE` + `package.json` `license` field. per Slice 11 license build (missing)
+- [X] T115 Devpost description draft `docs/devpost.md` (value, Firebase AI Logic hybrid usage, features, limitations, demo plan). per Slice 11 Devpost build (missing)
+- [X] T116 Firebase AI Logic runtime-usage verified: dynamic `firebase/ai` import + `getAI`/`getGenerativeModel`/`initializeDeviceModel` in `hybridPlanner.ts`/`cloudAnalyst.ts`; documented in `docs/submission-checklist.md`. per Slice 11 acceptance (verified)
+- [X] T117 Submission checklist refreshed (`docs/submission-checklist.md`) + Slice 11 edge-test matrix (clean install, missing env, expired auth, judge w/o Prompt API / local model, demo network outage, model not pre-downloaded, fallback consent off, test-account reset, secret scan). per Slice 11 acceptance (missing)
+- [X] T118 Final quality gate: `typecheck` ✓, `lint` ✓, `build` ✓ (static export, 8 routes incl. `/demo`), `test` 213 passed / 11 skipped (30 files), `e2e` 18 passed, `audit:secrets` clean. per Slice 11 acceptance (verified)
+
+### Submission owner actions (not code — cannot be completed by the agent)
+
+- Confirm the GitHub repo is **public** and the MIT license is acceptable.
+- Deploy `out/` to a judge-accessible static URL; add it to README + Devpost.
+- Record the ≤3-minute English YouTube demo (use `manual/demo-script.md`); add the URL.
+- Publish the Devpost description from `docs/devpost.md`.
+- Re-verify `CLOUD_MODEL_ID` against the live Firebase supported-model list.
+- Capture Gate A/B hardware evidence (`manual/gate-a.md` / `manual/gate-b.md`); disclose the hardware limitation verbatim if only Gate B exists.
