@@ -80,9 +80,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   if (!services) {
     return (
-      <main className="page">
+      <main className="page" aria-busy="true">
         <h1>SwitchSteps</h1>
-        <p className="muted">Starting up…</p>
+        <p className="muted" role="status" aria-live="polite">
+          Starting up…
+        </p>
       </main>
     );
   }

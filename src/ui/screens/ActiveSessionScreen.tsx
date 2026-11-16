@@ -14,8 +14,9 @@ import { dispatchTransition, shouldTransitionToWarning, type WorkflowEventWithou
 import { detectClockAnomaly } from "@/domain/time/countdown";
 import { formatCountdown, computeRemainingMs } from "@/domain/time/countdown";
 import type { Session, TransitionPlanResult } from "@/domain/types";
-import { provenanceLabel } from "@/ui/provenance";
 import { readinessActionFor } from "@/ui/readiness";
+import { PlatformNotice } from "@/ui/components/PlatformNotice";
+import { TransitionSuggestion } from "@/ui/components/TransitionSuggestion";
 import { probeLocalModelAvailability } from "@/adapters/platform/availability";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
@@ -121,7 +122,12 @@ export function ActiveSessionScreen() {
       setBusy(false);
       if (r.ok) {
         setSession(r.session);
-        setPlanResult(null);
+        // Slice 10: a generated suggestion belongs to the selection step. Only
+        // discard it when the session actually leaves ALTERNATIVE_SELECTION;
+        // otherwise a concurrent ALTERNATIVE_SELECTED dispatch (e.g. the
+        // single-alternative auto-select) could wipe a just-generated template
+        // after the user clicked "Use template instead".
+        if (r.session.state !== "ALTERNATIVE_SELECTION") setPlanResult(null);
       } else if (!r.duplicate) {
         setError(r.reason);
       } else {
@@ -230,6 +236,7 @@ export function ActiveSessionScreen() {
   return (
     <main className="page">
       <h1>Session — {session.activityLabel}</h1>
+      <PlatformNotice />
 
       {clockAnomaly && (
         <section className="warning-banner" role="alert">
@@ -356,21 +363,7 @@ export function ActiveSessionScreen() {
             <button className="secondary" onClick={() => generatePlan(true)} disabled={generating}>
               Use template instead
             </button>
-            {planResult && (
-              <div style={{ marginTop: "0.5rem" }}>
-                <span className="chip">{provenanceLabel(planResult.provenance)}</span>
-                <p>
-                  <strong>For the child:</strong> {planResult.plan.childLine}
-                </p>
-                <p>
-                  <strong>For the parent:</strong> {planResult.plan.parentLine}
-                </p>
-                <p>
-                  <strong>Save cue:</strong> {planResult.plan.saveCue}
-                </p>
-                <p className="muted">Suggestions never change the session — you stay in control of every step.</p>
-              </div>
-            )}
+            {planResult && <TransitionSuggestion result={planResult} />}
           </section>
         </>
       )}

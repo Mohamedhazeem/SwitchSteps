@@ -39,7 +39,18 @@ export function SettingsScreen() {
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
 
   useEffect(() => {
-    repos.config.load().then(setConfig);
+    let cancelled = false;
+    repos.config
+      .load()
+      .then((c) => {
+        if (!cancelled) setConfig(c);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setNotice(err instanceof Error ? `Could not load settings: ${err.message}` : "Could not load settings.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [repos]);
 
   // T066: account features degrade honestly when Firebase is unconfigured (EC-11).

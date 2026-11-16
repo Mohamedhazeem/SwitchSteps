@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useServices } from "@/ui/AppProviders";
 import { startSession } from "@/application/startSession";
 import { shouldTransitionToWarning } from "@/application/sessionLifecycle";
+import { PlatformNotice } from "@/ui/components/PlatformNotice";
 import type { Session } from "@/domain/types";
 
 export function HomeScreen() {
@@ -15,12 +16,26 @@ export function HomeScreen() {
   const [config, setConfig] = useState<Awaited<ReturnType<typeof repos.config.load>>>(null);
   const [active, setActive] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    repos.config.load().then(setConfig);
-    repos.sessions.active().then(setActive);
-  }, [repos]);
+    let cancelled = false;
+    setLoadError(null);
+    Promise.all([repos.config.load(), repos.sessions.active()])
+      .then(([cfg, act]) => {
+        if (cancelled) return;
+        setConfig(cfg);
+        setActive(act);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repos, attempt]);
 
   async function handleStart() {
     if (!config) return;
@@ -44,6 +59,16 @@ export function HomeScreen() {
   return (
     <main className="page">
       <h1>Welcome to SwitchSteps</h1>
+      <PlatformNotice />
+
+      {loadError && (
+        <div role="alert" className="warning-banner">
+          <p>Could not load your setup: {loadError}</p>
+          <button className="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            Retry
+          </button>
+        </div>
+      )}
 
       <section className="card" aria-labelledby="privacy">
         <h2 id="privacy">What this app does — and what it doesn&apos;t</h2>

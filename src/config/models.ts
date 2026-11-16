@@ -13,7 +13,7 @@ export const CLOUD_MODEL_ID = "gemini-3.8-flash";
 export function resolveCloudModelId(env: { NEXT_PUBLIC_CLOUD_MODEL_ID?: string } = process.env as { NEXT_PUBLIC_CLOUD_MODEL_ID?: string }): string {
   const raw = env.NEXT_PUBLIC_CLOUD_MODEL_ID?.trim();
   if (!raw) return CLOUD_MODEL_ID;
-  if (!/^[a-z0-9][a-z0-9.\-]{1,64}$/.test(raw)) {
+  if (!/^[a-z0-9][a-z0-9.-]{1,64}$/.test(raw)) {
     throw new ConfigError(
       `NEXT_PUBLIC_CLOUD_MODEL_ID "${raw}" is not a valid model identifier ` +
         `(lowercase letters, digits, dots, hyphens). Verify against ` +

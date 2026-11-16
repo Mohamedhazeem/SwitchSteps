@@ -22,12 +22,21 @@ export function RoutineReviewScreen() {
   const [summary, setSummary] = useState<AggregatedSummary | null>(null);
   const [report, setReport] = useState<RoutineReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cloudNote, setCloudNote] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const refresh = useCallback(async () => {
-    setSummary(await computeLocalSummary({ repos, clock, newId, analyst: new FirebaseCloudAnalyst() }, windowDays as 7 | 14 | 30));
-  }, [repos, clock, newId, windowDays]);
+    setLoadError(null);
+    try {
+      setSummary(await computeLocalSummary({ repos, clock, newId, analyst: new FirebaseCloudAnalyst() }, windowDays as 7 | 14 | 30));
+    } catch (err) {
+      // Bounded failure: keep the screen usable, never a permanent loader.
+      setSummary(null);
+      setLoadError(err instanceof Error ? err.message : String(err));
+    }
+  }, [repos, clock, newId, windowDays, reloadKey]);
 
   useEffect(() => {
     refresh();
@@ -81,6 +90,14 @@ export function RoutineReviewScreen() {
 
       <section className="card" aria-labelledby="local-summary">
         <h2 id="local-summary">Local descriptive summary (calculated on this device)</h2>
+        {loadError && (
+          <div role="alert" className="warning-banner">
+            <p>Could not calculate the local summary: {loadError}</p>
+            <button className="secondary" onClick={() => setReloadKey((n) => n + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
         {summary && (
           <ul>
             <li>
@@ -108,7 +125,7 @@ export function RoutineReviewScreen() {
 
       <section className="card" aria-labelledby="cloud-review">
         <h2 id="cloud-review">Cloud routine review (parent-triggered, aggregates only)</h2>
-        {!consented && <p className="muted">Loading…</p>}
+        {!consented && !loadError && <p className="muted">Loading…</p>}
         {consented && !gatePassed && (
           <p className="warning-banner" role="status">
             Not enough observations yet for a meaningful review: {summary?.eligibleCompletedCount} eligible completed

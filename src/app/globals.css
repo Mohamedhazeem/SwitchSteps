@@ -1,39 +1,67 @@
 :root {
   --fg: #1d2733;
-  --muted: #5a6b7d;
+  --muted: #4a5a6a;
   --accent: #2f6f4f;
-  --surface: #f7f9fa;
-  --border: #d5dde4;
+  --accent-strong: #24573e;
+  --surface: #f4f7f8;
+  --card: #ffffff;
+  --border: #c9d4dd;
   --danger: #a33a3a;
   --focus: #1a4f8a;
+
+  /* Source tones — always paired with an icon + full text label (never colour-only). */
+  --tone-device: #1f5f8b;
+  --tone-device-bg: #e7f1f8;
+  --tone-cloud: #6a3d9a;
+  --tone-cloud-bg: #f1eafb;
+  --tone-template: #5a4a1f;
+  --tone-template-bg: #f7f1dc;
+  --tone-unknown: #5a6b7d;
+  --tone-unknown-bg: #eef1f4;
+
+  --radius: 12px;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  /* Respect user font-size preferences; never shrink text on orientation change. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
   color: var(--fg);
   background: var(--surface);
   line-height: 1.5;
 }
 
+/* Desktop-first: a single comfortable reading column with a clear focal point.
+   On narrow screens the same column simply fills the viewport (see media query). */
 .page {
-  max-width: 640px;
+  max-width: 46rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: 1.5rem 1.25rem 4rem;
 }
 
 h1 {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   margin: 0.5rem 0 1rem;
 }
 
 h2 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   margin: 1.5rem 0 0.5rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin: 1rem 0 0.4rem;
 }
 
 p {
@@ -51,6 +79,7 @@ p {
   background: var(--focus);
   color: #fff;
   padding: 0.5rem 1rem;
+  border-radius: 0 0 8px 0;
 }
 
 .skip-link:focus {
@@ -60,7 +89,8 @@ p {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -68,45 +98,97 @@ select {
 button {
   background: var(--accent);
   color: #fff;
-  border: none;
+  border: 1px solid var(--accent);
   border-radius: 8px;
   padding: 0.6rem 1.1rem;
   cursor: pointer;
+  min-height: 2.75rem; /* comfortable touch target */
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-a:focus-visible {
+textarea:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 button.secondary {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-strong);
   border: 1px solid var(--accent);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #e6efe9;
 }
 
 button.danger {
   background: var(--danger);
+  border-color: var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  background: #883030;
 }
 
 input,
-select {
+select,
+textarea {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.5rem 0.7rem;
   background: #fff;
   width: 100%;
+  min-height: 2.75rem;
+}
+
+/* Radios / checkboxes are controls, not full-width fields. */
+input[type="radio"],
+input[type="checkbox"] {
+  width: auto;
+  min-height: auto;
+  margin-right: 0.5rem;
+}
+
+label {
+  display: inline-block;
+  margin: 0.35rem 0;
+}
+
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.35rem 0;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
 }
 
 .card {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1rem;
+  border-radius: var(--radius);
+  padding: 1.1rem 1.15rem;
   margin: 1rem 0;
+  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.05);
 }
 
 .status {
@@ -122,26 +204,146 @@ select {
   font-size: 0.85rem;
   font-weight: 600;
   background: #fff;
+  text-decoration: none;
+  color: var(--fg);
+}
+
+/* Visual source indicator (Slice 10): tone + glyph + verbatim label. */
+.chip.source {
+  border-width: 1px 1px 1px 5px;
+  border-radius: 8px;
+  padding: 0.25rem 0.7rem;
+  background: var(--tone-unknown-bg);
+  border-color: var(--tone-unknown);
+  color: var(--fg);
+}
+
+.chip.source[data-tone="device"] {
+  background: var(--tone-device-bg);
+  border-color: var(--tone-device);
+}
+
+.chip.source[data-tone="cloud"] {
+  background: var(--tone-cloud-bg);
+  border-color: var(--tone-cloud);
+}
+
+.chip.source[data-tone="template"] {
+  background: var(--tone-template-bg);
+  border-color: var(--tone-template);
 }
 
 .countdown {
-  font-size: 2.4rem;
+  font-size: 3rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  margin: 0.25rem 0;
 }
 
 .warning-banner {
   border: 2px solid var(--fg);
   background: #fff3cd;
-  padding: 0.6rem 0.9rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 10px;
 }
 
+/* Inline confirmation dialog (Slice 10). */
+.confirm {
+  border: 2px solid var(--fg);
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0 0;
+}
+
+.confirm:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Suggested model wording — visually distinct, plain text, not a command. */
+.suggestion {
+  margin-top: 0.85rem;
+  border-left: 4px solid var(--tone-unknown);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+}
+
+.suggestion-note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0.6rem;
+}
+
+/* Honest platform disclosure (Slice 10). */
+.platform-notice {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--tone-unknown);
+  background: var(--tone-unknown-bg);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.platform-notice[data-tone="warn"] {
+  border-left-color: var(--tone-template);
+  background: var(--tone-template-bg);
+}
+
+/* Narrow / mobile layout: cloud-only fallback interface, single column. */
+@media (max-width: 700px) {
+  .page {
+    padding: 1rem 0.9rem 3rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .countdown {
+    font-size: 2.4rem;
+  }
+
+  .button-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .button-row button {
+    width: 100%;
+  }
+}
+
+/* Respect the user's reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High-contrast preference: strengthen boundaries and text. */
+@media (prefers-contrast: more) {
+  :root {
+    --border: #000000;
+    --muted: #1d2733;
+  }
+
+  .card,
+  .chip,
+  input,
+  select,
+  textarea,
+  .platform-notice {
+    border-width: 2px;
+  }
+
+  button {
+    border-width: 2px;
   }
 }
