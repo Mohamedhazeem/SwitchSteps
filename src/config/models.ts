@@ -2,6 +2,8 @@
 // Constitution: model identifiers are configuration, never product promises.
 // Re-verify CLOUD_MODEL_ID against https://firebase.google.com/docs/ai-logic/models
 // at build time AND before submission (research.md D4).
+// Re-verified 2026-11-17: `gemini-3.8-flash` is a supported stable model
+// (release 2026-09-02; billing not required per the Firebase AI Logic model list).
 
 export const CLOUD_MODEL_ID = "gemini-3.8-flash";
 

@@ -67,12 +67,41 @@ honestly (no fabricated results), and the full transition workflow still works o
 npm run build     # static export → out/
 ```
 
-`next.config.ts` uses `output: "export"`, so the app is a fully static site. Deploy the generated
-`out/` directory to any static host (Firebase Hosting, Netlify, Vercel, GitHub Pages, Cloud
-Storage, …). There is no server component and no custom backend — Firebase is the backend.
+`next.config.ts` uses `output: "export"`, so the app is a fully static site (no server component,
+no custom backend — Firebase is the backend). Deploy the generated `out/` directory to any static
+host. This project is **not** deployed to Firebase Hosting; use Vercel, Render, Netlify, etc.
 
-> `npm run start` is the standard Next.js server and is **not** used for the static export; serve
-> `out/` with a static host instead.
+### Deploy on Vercel (recommended for Next.js)
+
+1. Import the Git repo.
+2. Framework preset **Next.js**; Build command `npm run build`; Output directory `out`
+   (Vercel auto-detects the static export).
+3. Add the `NEXT_PUBLIC_*` variables below under **Settings → Environment Variables**. They are
+   inlined at **build time**, so they must be set for the production build (not just locally).
+4. Deploy.
+
+### Deploy on Render (static site)
+
+1. New → **Static Site**, connect the repo.
+2. Build command `npm run build`; Publish directory `out`.
+3. Add the `NEXT_PUBLIC_*` variables below in the site's **Environment** settings.
+4. Deploy.
+
+### Required environment variables (public app config, not secrets)
+
+Set these in the host's build environment (copy the values from your local `.env.local`):
+
+| Variable | Example / notes |
+| --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase web app key |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `switchsteps-app.firebaseapp.com` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `switchsteps-app` |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app id |
+| `NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY` | reCAPTCHA Enterprise site key (App Check) |
+| `NEXT_PUBLIC_CLOUD_MODEL_ID` | optional; defaults to `gemini-3.8-flash` |
+
+> `npm run start` is the standard Next.js server and is **not** used for the static export; the
+> host serves `out/` for you.
 
 ## Chrome / model readiness (local inference)
 
