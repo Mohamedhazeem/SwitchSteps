@@ -11,7 +11,8 @@ export const CLOUD_MODEL_ID = "gemini-3.8-flash";
  malformed — never silently used or silently replaced (AGENTS.md §4).
  */
 export function resolveCloudModelId(env: { NEXT_PUBLIC_CLOUD_MODEL_ID?: string } = process.env as { NEXT_PUBLIC_CLOUD_MODEL_ID?: string }): string {
-  const raw = env.NEXT_PUBLIC_CLOUD_MODEL_ID?.trim();
+  // Static fallback reference so Next.js inlines NEXT_PUBLIC_CLOUD_MODEL_ID.
+  const raw = (env.NEXT_PUBLIC_CLOUD_MODEL_ID ?? process.env.NEXT_PUBLIC_CLOUD_MODEL_ID)?.trim();
   if (!raw) return CLOUD_MODEL_ID;
   if (!/^[a-z0-9][a-z0-9.-]{1,64}$/.test(raw)) {
     throw new ConfigError(

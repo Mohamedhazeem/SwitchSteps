@@ -16,16 +16,18 @@ export interface FirebaseClientConfig {
   appId: string;
 }
 
-function read(name: string): string | undefined {
-  const value = process.env[`NEXT_PUBLIC_${name}`];
+function clean(value: string | undefined): string | undefined {
   return value && value.trim() !== "" ? value.trim() : undefined;
 }
 
 export function getFirebaseConfig(): FirebaseClientConfig {
-  const apiKey = read("FIREBASE_API_KEY");
-  const authDomain = read("FIREBASE_AUTH_DOMAIN");
-  const projectId = read("FIREBASE_PROJECT_ID");
-  const appId = read("FIREBASE_APP_ID");
+  // Static references so Next.js can inline NEXT_PUBLIC_* values at build time.
+  // (A dynamic process.env[`NEXT_PUBLIC_${name}`] lookup is NOT inlined and
+  // would silently leave the browser bundle without any config.)
+  const apiKey = clean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const authDomain = clean(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN);
+  const projectId = clean(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+  const appId = clean(process.env.NEXT_PUBLIC_FIREBASE_APP_ID);
 
   const missing = (
     [
@@ -69,7 +71,10 @@ export const initFirebaseSafeTestHooks = {
 export function getAppCheckConfig(): { siteKey?: string; debugToken?: string } {
   // Debug provider is development-only; its token is never committed (research D7).
   return {
-    siteKey: read("FIREBASE_APP_CHECK_SITE_KEY"),
-    debugToken: process.env.NODE_ENV !== "production" ? read("FIREBASE_APP_CHECK_DEBUG_TOKEN") : undefined,
+    siteKey: clean(process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY),
+    debugToken:
+      process.env.NODE_ENV !== "production"
+        ? clean(process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_DEBUG_TOKEN)
+        : undefined,
   };
 }
