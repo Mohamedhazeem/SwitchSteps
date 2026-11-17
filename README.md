@@ -71,6 +71,9 @@ npm run build     # static export → out/
 no custom backend — Firebase is the backend). Deploy the generated `out/` directory to any static
 host. This project is **not** deployed to Firebase Hosting; use Vercel, Render, Netlify, etc.
 
+Platform config files are included: [`vercel.json`](vercel.json) (Vercel) and
+[`render.yaml`](render.yaml) (Render Blueprint).
+
 ### Deploy on Vercel (recommended for Next.js)
 
 1. Import the Git repo.
