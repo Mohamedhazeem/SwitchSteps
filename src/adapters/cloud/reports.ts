@@ -3,12 +3,12 @@
 // events are never uploaded. Owner-only enforcement is server-side
 // (firestore.rules); client checks are never treated as authorization (FR-043).
 
-import { deleteDoc, doc, getDoc, getDocs, collection, setDoc } from "firebase/firestore";
+import { deleteDoc, doc, getDocs, collection, setDoc } from "firebase/firestore";
 import type { RoutineReport } from "@/domain/types";
 import type { ReportRepository } from "@/domain/ports";
 import { initFirebase } from "./firebase";
 
-export function firebaseReportRepository(): ReportRepository & { available: () => boolean } {
+function firebaseReportRepository(): ReportRepository & { available: () => boolean } {
   const { firestore, auth } = initFirebase();
 
   function requireUid(): string {
@@ -43,13 +43,4 @@ export function tryFirebaseReportRepository(): (ReportRepository & { available: 
   } catch {
     return null;
   }
-}
-
-/** Read-only single-report helper (kept for judge debugging / export tooling). */
-export async function getCloudReport(reportId: string): Promise<RoutineReport | null> {
-  const { firestore, auth } = initFirebase();
-  const u = auth.currentUser;
-  if (!u) return null;
-  const snap = await getDoc(doc(firestore, "users", u.uid, "routineReports", reportId));
-  return snap.exists() ? (snap.data() as RoutineReport) : null;
 }

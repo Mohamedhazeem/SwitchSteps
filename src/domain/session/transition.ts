@@ -139,13 +139,4 @@ export function transition(state: SessionState, event: WorkflowEvent, ctx: Sessi
   }
 }
 
-export function isTerminalState(state: SessionState): boolean {
-  return TERMINAL_STATES.includes(state);
-}
-
-/** Outcome label per data-model.md — extensions before completion are recorded honestly. */
-export function outcomeFor(extensionCount: number): "completed" | "extended_completed" {
-  return extensionCount > 0 ? "extended_completed" : "completed";
-}
-
 export type DifficultyHint = Difficulty;

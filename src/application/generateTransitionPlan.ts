@@ -8,7 +8,7 @@ import { validateTransitionPlan } from "@/domain/validation/transitionPlan";
 import type { TransitionPlanResult } from "@/domain/types";
 import type { TransitionPlanRequest, TransitionPlanner } from "@/domain/ports";
 
-export const AUTO_TEMPLATE_MS = 10_000;
+const AUTO_TEMPLATE_MS = 10_000;
 
 export interface GeneratePlanDeps {
   /** Hybrid/local planner chooser — returns the consent-routed planner (FR-021). */

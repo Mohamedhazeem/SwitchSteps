@@ -10,7 +10,7 @@ import type { Session } from "@/domain/types";
 import type { SessionDeps } from "./sessionDeps";
 
 /** One ACTIVE session with ~2 minutes remaining (warning threshold crossed). */
-export function demoActiveSession(now: number, newId: () => string): Session {
+function demoActiveSession(now: number, newId: () => string): Session {
   const activity = DEMO_CONFIG.activityCatalog[0]!;
   return {
     sessionId: newId(),

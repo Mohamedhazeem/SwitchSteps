@@ -26,10 +26,6 @@ export function resolveCloudModelId(env: { NEXT_PUBLIC_CLOUD_MODEL_ID?: string }
   return raw;
 }
 
-/** The local model is never named with a version — Chrome/AICore manages it (research D5). */
-export const LOCAL_MODEL_DESCRIPTION =
-  "Chrome built-in model (Gemini Nano, version determined by Chrome/AICore)" as const;
-
 
 /** Controlled activity categories (data-model.md). */
 import { ConfigError } from "@/config/env";

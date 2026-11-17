@@ -79,6 +79,6 @@ export function validateTransitionPlan(
   };
 }
 
-export function isUnsafe(text: string): boolean {
+function isUnsafe(text: string): boolean {
   return UNSAFE_PATTERNS.some((re) => re.test(text));
 }

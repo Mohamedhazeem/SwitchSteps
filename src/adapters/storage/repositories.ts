@@ -10,7 +10,7 @@ import { systemClock } from "@/adapters/platform/clock";
 import { toLocalIsoWithOffset } from "@/domain/ports";
 import type { Clock, Repositories } from "@/domain/ports";
 
-export const TERMINAL: readonly Session["state"][] = ["COMPLETED", "CANCELLED", "ABANDONED"];
+const TERMINAL: readonly Session["state"][] = ["COMPLETED", "CANCELLED", "ABANDONED"];
 
 function isValidSession(raw: unknown): Session {
   const s = raw as Session;

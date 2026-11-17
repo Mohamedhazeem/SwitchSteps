@@ -6,7 +6,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { TransitionEvent } from "@/domain/types";
 
 export const IDB_VERSION = 1;
-export const DB_NAME = "switchsteps";
+const DB_NAME = "switchsteps";
 
 interface SwitchStepsDBSchema extends DBSchema {
   config: { key: string; value: unknown };

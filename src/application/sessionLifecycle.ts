@@ -4,7 +4,7 @@ import { computeRemainingMs, isWarningDue } from "@/domain/time/countdown";
 import type { Session } from "@/domain/types";
 import type { DispatchResult, SessionDeps } from "./sessionDeps";
 
-export async function getSession(deps: SessionDeps, sessionId: string): Promise<Session | null> {
+async function getSession(deps: SessionDeps, sessionId: string): Promise<Session | null> {
   const active = await deps.repos.sessions.active();
   if (active?.sessionId === sessionId) return active;
   const history = await deps.repos.sessions.history();

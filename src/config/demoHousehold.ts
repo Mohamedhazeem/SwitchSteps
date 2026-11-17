@@ -60,11 +60,3 @@ export function demoHistory(now: number): Session[] {
   return sessions;
 }
 
-/** 30-second primary demo script (spec §30-Second Demo Script). */
-export const DEMO_SCRIPT = [
-  { t: "0–4s", action: "Open the preconfigured active session (2 minutes remaining); countdown + warning visible." },
-  { t: "4–10s", action: "Generate the transition plan; show the actual source chip (ON DEVICE / IN CLOUD per recorded gate evidence)." },
-  { t: "10–17s", action: "Acknowledge the save point." },
-  { t: "17–24s", action: "Select an approved next activity." },
-  { t: "24–30s", action: "Confirm “We started this activity”; show the recorded outcome in history." },
-] as const;

@@ -8,7 +8,6 @@
 // The firebase/ai SDK is imported dynamically so SSR/tests never load it.
 
 import { resolveCloudModelId } from "@/config/models";
-import { getFirebaseConfig } from "@/config/env";
 import type { ReadinessState, TransitionPlanResult } from "@/domain/types";
 import { validateTransitionPlan } from "@/domain/validation/transitionPlan";
 import { templateFor } from "@/prompts/templates";
@@ -161,12 +160,4 @@ export class FirebaseHybridPlanner implements TransitionPlanner {
 export function templateFallback(request: TransitionPlanRequest): TransitionPlanResult {
   const nextLabel = request.allowedNextActivities.find((a) => a.id === request.preferredNextActivityId)?.label;
   return { plan: templateFor(request.currentActivity.category, request.tone, nextLabel), provenance: "template" };
-}
-
-export function getFirebaseConfigSafe(): ReturnType<typeof getFirebaseConfig> | null {
-  try {
-    return getFirebaseConfig();
-  } catch {
-    return null;
-  }
 }
