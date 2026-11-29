@@ -7,7 +7,21 @@
 // notifications denied (FR-017); clock anomalies ask the parent (FR-018, EC-17).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import {
+  ArrowLeft,
+  Ban,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  History,
+  Home,
+  Lightbulb,
+  ListChecks,
+  Sparkles,
+  Timer,
+  TriangleAlert,
+  XCircle,
+} from "lucide-react";
 import { useServices } from "@/ui/AppProviders";
 import { generateTransitionPlan } from "@/application/generateTransitionPlan";
 import { dispatchTransition, shouldTransitionToWarning, type WorkflowEventWithoutAt } from "@/application/sessionLifecycle";
@@ -19,8 +33,10 @@ import { PlatformNotice } from "@/ui/components/PlatformNotice";
 import { TransitionSuggestion } from "@/ui/components/TransitionSuggestion";
 import { Button } from "@/ui/components/ui/Button";
 import { Card } from "@/ui/components/ui/Card";
+import { LinkButton } from "@/ui/components/ui/LinkButton";
 import { PageHeader } from "@/ui/components/ui/PageHeader";
 import { Skeleton } from "@/ui/components/ui/Skeleton";
+import { StateView } from "@/ui/components/ui/StateView";
 import { probeLocalModelAvailability } from "@/adapters/platform/availability";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
@@ -33,9 +49,21 @@ const DIFFICULTY_OPTIONS: ReadonlyArray<{ value: Difficulty; label: string }> = 
   { value: "unknown", label: "Unknown" },
 ];
 
+const STEP_LABELS = ["Countdown", "Save check", "What's next", "Done"] as const;
+
+/** A calm, non-interactive "where are we" line — derived from workflow state only. */
+function stepFor(session: Session | null): number {
+  if (!session) return 1;
+  if (session.outcome) return 4;
+  if (session.state === "SAVE_POINT_PENDING") return 2;
+  if (session.state === "ALTERNATIVE_SELECTION") return 3;
+  return 1;
+}
+
 export function ActiveSessionScreen() {
   const { repos, clock, plannerFor, templatePlanner, newId } = useServices();
   const [session, setSession] = useState<Session | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [config, setConfig] = useState<Awaited<ReturnType<typeof repos.config.load>>>(null);
   const [remainingMs, setRemainingMs] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -59,16 +87,22 @@ export function ActiveSessionScreen() {
   const selectionStepRef = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const active = await repos.sessions.active();
-    setSession(active);
-    setConfig(await repos.config.load());
+    try {
+      const active = await repos.sessions.active();
+      setSession(active);
+      setConfig(await repos.config.load());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoaded(true);
+    }
   }, [repos]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  // Countdown tick: pure recompute from persisted endTimestamp (FR-008).
+  // Countdown tick: pure recompute from persisted end timestamp (FR-008).
   useEffect(() => {
     if (!session) return;
     const update = () => setRemainingMs(computeRemainingMs(session.endTimestamp, clock.now()));
@@ -251,37 +285,84 @@ export function ActiveSessionScreen() {
     return config.extensionPolicy.maxCount - (session?.extensionCount ?? 0);
   }, [config, session]);
 
+  // Icon-led loading state — never a permanent blank screen, never a fake session.
+  if (!loaded) {
+    return (
+      <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+        <PageHeader>Session</PageHeader>
+        <div className="animate-fade-up mt-5" aria-busy="true">
+          <span role="status" className="sr-only">
+            Loading your session…
+          </span>
+          <div className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-6">
+            <Skeleton className="h-5 w-1/3 rounded-full" />
+            <Skeleton className="mt-5 h-16 w-full rounded-xl" />
+            <Skeleton className="mt-3 h-4 w-2/3 rounded-full" />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (!session) {
     return (
       <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
         <PageHeader>Session</PageHeader>
-        <p className="mt-2 text-muted">No active session.</p>
-        <Link
-          href="/"
-          className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-primary/60 px-4 font-semibold text-primary-strong transition hover:bg-primary-soft"
-        >
-          Back to home
-        </Link>
+        <PlatformNotice />
+        <StateView
+          className="mt-6"
+          icon={<Timer size={26} aria-hidden="true" />}
+          title="No active session"
+          description="Start one from home whenever your family is ready."
+          action={
+            <LinkButton href="/">
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back to home
+            </LinkButton>
+          }
+        />
       </main>
     );
   }
 
   const terminal = session.outcome;
   const overtime = remainingMs <= 0;
+  const step = stepFor(session);
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-      <PageHeader>Session — {session.activityLabel}</PageHeader>
+      <PageHeader className="break-words">Session — {session.activityLabel}</PageHeader>
       <PlatformNotice />
+
+      {/* Plain progress line: families always know which step they are on. */}
+      <div className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-semibold text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <ListChecks size={15} aria-hidden="true" className="text-primary" />
+            {step} of {STEP_LABELS.length}
+          </span>
+          <span>{STEP_LABELS[step - 1]}</span>
+        </div>
+        <div className="mt-1.5 flex gap-1.5" aria-hidden="true">
+          {STEP_LABELS.map((label, i) => (
+            <span
+              key={label}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-primary" : "bg-line"}`}
+            />
+          ))}
+        </div>
+      </div>
 
       {clockAnomaly && (
         <div role="alert" className="animate-fade-up mt-4 rounded-xl border-2 border-fg/70 bg-warn-bg p-3.5">
-          <p className="text-sm">
-            ⚠ This session&apos;s timing looks unusual (clock change or long pause). How should it be recorded?
+          <p className="flex items-start gap-2 text-sm font-semibold">
+            <CircleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
+            This session&apos;s timing looks unusual (clock change or long pause). How should it be recorded?
           </p>
           <div className="btn-row mt-3">
             <Button onClick={() => setClockAnomaly(false)}>Continue as-is</Button>
             <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })}>
+              <XCircle size={16} aria-hidden="true" />
               Cancel session
             </Button>
           </div>
@@ -291,10 +372,14 @@ export function ActiveSessionScreen() {
       {!terminal && (
         <Card
           aria-label="Countdown"
-          className={`mt-5 text-center ${overtime ? "border-warn bg-warn-bg/50" : ""}`}
+          className={`mt-5 text-center ${overtime ? "border-warn bg-warn-bg/50" : "bg-linear-to-br from-card to-primary-soft/25"}`}
         >
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted uppercase">
+            <Timer size={15} aria-hidden="true" className="text-primary" />
+            Countdown
+          </p>
           <p
-            className={`countdown-digits text-6xl font-extrabold tracking-tight sm:text-7xl ${overtime ? "text-warn animate-pulse-soft" : "text-primary-strong"}`}
+            className={`countdown-digits mt-2 text-6xl font-extrabold tracking-tight sm:text-7xl ${overtime ? "text-warn animate-pulse-soft" : "text-primary-strong"}`}
             role="timer"
             aria-live="off"
           >
@@ -302,28 +387,41 @@ export function ActiveSessionScreen() {
           </p>
           <p className="mt-1 text-sm text-muted">
             {overtime
-              ? "Time is up — the countdown continues below; reminders are not device enforcement."
+              ? "Time is up — this is a reminder, not a device limit."
               : `About ${Math.max(0, Math.ceil(remainingMs / 60000))} min remaining`}
           </p>
           {overtime && (
-            <div role="alertdialog" aria-label="Session ended without completion" className="mt-4 text-left">
-              <p className="text-sm">
-                This session ended without a confirmed transition. Record it honestly: it will be shown as
-                “ended without completion”, never counted as a success and never as a failure of the child.
+            <div
+              role="alertdialog"
+              aria-label="Session ended without completion"
+              className="mt-4 rounded-xl border border-warn/40 bg-card/70 p-4 text-left"
+            >
+              <p className="flex items-start gap-2 text-sm">
+                <CircleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
+                <span>
+                  This session ended without a confirmed transition. We&apos;ll record it as “ended without completion” —
+                  never as a success, and never as a failure of the child.
+                </span>
               </p>
               <div className="btn-row mt-3">
                 <Button variant="secondary" data-primary-action onClick={() => act({ type: "SESSION_ABANDONED" })} disabled={busy}>
+                  <Ban size={16} aria-hidden="true" />
                   End without completing
                 </Button>
                 <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
+                  <XCircle size={16} aria-hidden="true" />
                   Cancel session
                 </Button>
               </div>
             </div>
           )}
           {session.state === "ACTIVE" && config && remainingMs <= config.warningThresholdMinutes * 60000 && (
-            <p className="mt-4 rounded-xl bg-warn-bg px-3 py-2 text-sm font-semibold" role="status">
-              ⚠ WARNING PERIOD — save-point step is starting (text + icon, never colour-only)
+            <p
+              className="animate-fade-in mt-4 flex items-center justify-center gap-2 rounded-xl bg-warn-bg px-3 py-2 text-sm font-semibold text-warn"
+              role="status"
+            >
+              <TriangleAlert size={17} aria-hidden="true" className="shrink-0" />
+              Almost time — let&apos;s check whether anything needs saving.
             </p>
           )}
         </Card>
@@ -331,8 +429,9 @@ export function ActiveSessionScreen() {
 
       {session.state === "ACTIVE" && !terminal && (
         <Card aria-label="Session controls" className="mt-5">
-          <p className="text-sm text-muted">
-            Extensions used: {session.extensionCount}/{config?.extensionPolicy.maxCount ?? 2}
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <Clock3 size={16} aria-hidden="true" className="text-primary" />
+            Extra time used: {session.extensionCount} of {config?.extensionPolicy.maxCount ?? 2}
           </p>
           <div className="btn-row mt-3">
             <Button
@@ -340,9 +439,11 @@ export function ActiveSessionScreen() {
               onClick={() => config && act({ type: "EXTENSION_REQUESTED", minutes: config.extensionPolicy.maxMinutesEach })}
               disabled={busy || extensionRemaining <= 0}
             >
+              <Clock3 size={16} aria-hidden="true" />
               {extensionRemaining > 0 ? `Extend +${config?.extensionPolicy.maxMinutesEach} min` : "Extension limit reached"}
             </Button>
             <Button variant="secondary" onClick={() => act({ type: "SESSION_CANCELLED" })} disabled={busy}>
+              <XCircle size={16} aria-hidden="true" />
               Cancel session
             </Button>
           </div>
@@ -367,14 +468,19 @@ export function ActiveSessionScreen() {
             completing={busy}
           />
           <Card className="mt-5" aria-labelledby="transition-card">
-            <h2 id="transition-card" className="text-lg font-bold">
+            <h2 id="transition-card" className="flex items-center gap-2 text-lg font-bold">
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary" aria-hidden="true">
+                <Sparkles size={17} />
+              </span>
               Transition suggestion
             </h2>
             {readiness && readinessActionFor(readiness) !== "ready" && !bannerDismissed && (
               <div className="mt-3 rounded-xl border border-line bg-surface-soft p-4" role="status" aria-label="Local AI readiness">
                 {readinessActionFor(readiness) === "prepare" && (
                   <>
-                    <p className="text-sm text-muted">The local AI can be downloaded to answer on this device.</p>
+                    <p className="text-sm text-muted">
+                      A local helper can be downloaded so suggestions stay on this device.
+                    </p>
                     <div className="btn-row mt-3">
                       <Button variant="secondary" data-primary-action2 onClick={prepareLocalModel} disabled={preparing !== null}>
                         {preparing === null ? "Prepare local AI" : `Preparing… ${preparing}%`}
@@ -405,7 +511,10 @@ export function ActiveSessionScreen() {
               </div>
             )}
             <div role="group" aria-label="Transition difficulty" className="mt-4">
-              <p className="text-sm font-semibold">How did this transition feel?</p>
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <Lightbulb size={16} aria-hidden="true" className="text-primary" />
+                How did this transition feel?
+              </p>
               <p className="mt-1 text-xs text-muted">
                 Optional — this only changes the wording of the suggestion.
               </p>
@@ -429,14 +538,20 @@ export function ActiveSessionScreen() {
             </div>
             <div className="btn-row mt-3">
               <Button variant="secondary" onClick={() => generatePlan()} disabled={generating}>
+                <Sparkles size={16} aria-hidden="true" />
                 {generating ? "Generating…" : "Show transition suggestion"}
               </Button>
               <Button variant="secondary" onClick={() => generatePlan(true)} disabled={generating}>
+                <ListChecks size={16} aria-hidden="true" />
                 Use template instead
               </Button>
             </div>
             {generating && (
-              <div className="mt-4 rounded-xl border border-line bg-surface-soft p-4" aria-busy="true">
+              <div className="animate-fade-in mt-4 rounded-xl border border-line bg-surface-soft p-4" aria-busy="true">
+                <p role="status" className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
+                  <Sparkles size={15} aria-hidden="true" className="animate-pulse-soft" />
+                  Writing a suggestion…
+                </p>
                 <Skeleton className="h-5 w-40 rounded-full" />
                 <div className="mt-3 space-y-2.5">
                   <Skeleton className="h-4 w-full rounded-full" />
@@ -451,37 +566,46 @@ export function ActiveSessionScreen() {
       )}
 
       {terminal && (
-        <Card aria-label="Outcome" role="status" className="mt-5">
+        <Card aria-label="Outcome" role="status" className="animate-pop mt-5 text-center sm:text-left">
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary sm:mx-0"
+          >
+            {terminal.outcome === "completed" || terminal.outcome === "extended_completed" ? (
+              <CircleCheck size={26} />
+            ) : (
+              <Ban size={26} />
+            )}
+          </span>
           <h2 className="text-lg font-bold">
             {terminal.outcome === "completed" && "✓ Transition completed"}
             {terminal.outcome === "extended_completed" && "✓ Transition completed (after extension)"}
             {terminal.outcome === "cancelled" && "Session cancelled"}
             {terminal.outcome === "abandoned" && "Session ended without completion"}
           </h2>
-          <p className="mt-2 text-sm text-muted">
-            Outcome recorded on this device. Corrections create a new audit entry; history is never silently rewritten.
-          </p>
-          <div className="btn-row mt-3">
-            <Link
-              href="/history"
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
-            >
+          <p className="mt-2 text-sm text-muted">Saved on this device. You can see it in your history.</p>
+          <div className="btn-row mt-4">
+            <LinkButton href="/history">
+              <History size={16} aria-hidden="true" />
               View transition history
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-primary/60"
-            >
+            </LinkButton>
+            <LinkButton href="/">
+              <Home size={16} aria-hidden="true" />
               Home
-            </Link>
+            </LinkButton>
           </div>
         </Card>
       )}
 
       {error && (
-        <p role="alert" className="mt-4 text-sm text-muted">
-          Action not completed: {error}
-        </p>
+        <div role="alert" className="animate-fade-up mt-4">
+          <StateView
+            tone="danger"
+            icon={<CircleAlert size={24} aria-hidden="true" />}
+            title="That didn't go through"
+            description={error}
+          />
+        </div>
       )}
     </main>
   );

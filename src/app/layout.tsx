@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import { AppProviders } from "@/ui/AppProviders";
+import { AppShell } from "@/ui/components/ui/AppShell";
 import "./globals.css";
 
 // Rounded, friendly family-facing typeface; self-hosted by next/font so the
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <AppProviders>
-          <div id="main-content">{children}</div>
+          <AppShell>{children}</AppShell>
         </AppProviders>
       </body>
     </html>

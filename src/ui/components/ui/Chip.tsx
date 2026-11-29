@@ -3,7 +3,7 @@
 // Chip primitive. The `source` variant drives the provenance indicator: tone
 // colours are set through data-tone so the existing provenance label mapping
 // (src/ui/provenance.ts) and its pinned unit tests keep working unchanged.
-// Tone colour is always paired with the caller's glyph + verbatim label.
+// Tone colour is always paired with the caller's glyph + verbatim text label.
 
 import type { ComponentProps } from "react";
 import { cn } from "@/ui/lib/cn";
@@ -31,7 +31,7 @@ export function Chip({ tone, className, ...props }: ComponentProps<"span"> & { t
     <span
       data-tone={tone}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1 text-sm font-semibold text-fg",
+        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-sm font-semibold text-fg",
         "border-l-[5px]",
         SOURCE_TONE_CLASSES[tone] ?? SOURCE_TONE_CLASSES.unknown,
         className,

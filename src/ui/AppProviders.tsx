@@ -13,6 +13,10 @@ import { TemplatePlanner } from "@/adapters/ai/templatePlanner";
 import { FirebaseHybridPlanner, templateFallback } from "@/adapters/ai/hybridPlanner";
 import { ErrorBoundary } from "@/ui/components/ui/ErrorBoundary";
 import { SkeletonCard } from "@/ui/components/ui/Skeleton";
+import { PageHeader } from "@/ui/components/ui/PageHeader";
+import { StateView } from "@/ui/components/ui/StateView";
+import { Button } from "@/ui/components/ui/Button";
+import { AlertTriangle, Sparkles } from "lucide-react";
 
 export interface AppServices {
   repos: Repositories;
@@ -72,22 +76,30 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   if (initError) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6 sm:px-6" role="alert">
-        <h1 className="text-2xl font-extrabold tracking-tight">Storage problem</h1>
-        <div className="animate-fade-up mt-4 rounded-2xl border-2 border-fg/70 bg-warn-bg p-4 text-sm leading-relaxed sm:p-5">
-          <p>{initError}</p>
-          <p className="mt-2 text-muted">No data has been lost. Please reload to retry, or check browser storage settings.</p>
-        </div>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6 sm:px-6 outline-none" role="alert">
+        <PageHeader>Storage problem</PageHeader>
+        <StateView
+          tone="warn"
+          icon={<AlertTriangle size={24} />}
+          title="We couldn't open your local storage"
+          description={`${initError} No data has been lost — reload to retry.`}
+          action={<Button onClick={() => window.location.reload()}>Reload</Button>}
+        />
       </main>
     );
   }
 
   if (!services) {
     return (
-      <main className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-16 pt-6 sm:px-6" aria-busy="true">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">SwitchSteps</h1>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-16 pt-6 sm:px-6 outline-none" aria-busy="true">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 animate-pulse-soft place-items-center rounded-xl bg-primary text-white" aria-hidden="true">
+            <Sparkles size={20} />
+          </span>
+          <PageHeader>SwitchSteps</PageHeader>
+        </div>
         <p className="text-muted" role="status" aria-live="polite">
-          Starting up…
+          Getting things ready…
         </p>
         <SkeletonCard lines={3} />
         <SkeletonCard lines={2} />

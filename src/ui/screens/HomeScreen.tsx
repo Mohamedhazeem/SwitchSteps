@@ -7,27 +7,49 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  ChartNoAxesCombined,
+  CircleAlert,
+  CircleCheck,
+  FlaskConical,
+  Info,
+  ListChecks,
+  LoaderCircle,
+  LockKeyhole,
+  Play,
+  Save,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Timer,
+  TriangleAlert,
+  WandSparkles,
+} from "lucide-react";
 import { useServices } from "@/ui/AppProviders";
 import { startSession } from "@/application/startSession";
 import { shouldTransitionToWarning } from "@/application/sessionLifecycle";
 import { PlatformNotice } from "@/ui/components/PlatformNotice";
 import { Button } from "@/ui/components/ui/Button";
 import { Card } from "@/ui/components/ui/Card";
+import { Disclosure } from "@/ui/components/ui/Disclosure";
+import { LinkButton } from "@/ui/components/ui/LinkButton";
 import { PageHeader } from "@/ui/components/ui/PageHeader";
-import { SkeletonCard } from "@/ui/components/ui/Skeleton";
+import { StateView } from "@/ui/components/ui/StateView";
 import type { Session } from "@/domain/types";
 
-const NAV_ITEMS = [
-  { href: "/setup", label: "Parent setup", glyph: "🛠️", desc: "Activities, timing, consent" },
-  { href: "/history", label: "Transition history", glyph: "📖", desc: "Neutral, local records" },
-  { href: "/review", label: "Weekly routine review", glyph: "📊", desc: "Aggregates, opt-in only" },
-  { href: "/settings", label: "Settings & privacy", glyph: "🔒", desc: "Data controls" },
+const SECTIONS = [
+  { href: "/setup", label: "Parent setup", desc: "Activities, timing, consent", icon: SlidersHorizontal },
+  { href: "/history", label: "Transition history", desc: "Neutral, local records", icon: BookOpen },
+  { href: "/review", label: "Weekly routine review", desc: "Aggregates, opt-in only", icon: ChartNoAxesCombined },
+  { href: "/settings", label: "Settings & privacy", desc: "Data controls", icon: LockKeyhole },
 ] as const;
 
 const HERO_STEPS = [
-  { glyph: "⏰", label: "Countdown" },
-  { glyph: "💾", label: "Save point" },
-  { glyph: "✨", label: "Next activity" },
+  { icon: Timer, label: "Countdown" },
+  { icon: Save, label: "Save point" },
+  { icon: WandSparkles, label: "Next activity" },
 ] as const;
 
 export function HomeScreen() {
@@ -53,7 +75,7 @@ export function HomeScreen() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : String(err));
-          setLoaded(true); // never leave a permanent skeleton
+          setLoaded(true); // never leave a permanent loading state
         }
       });
     return () => {
@@ -76,27 +98,33 @@ export function HomeScreen() {
     }
   }
 
-  // If an active session exists, this screen keeps it visible (EC-26: no second session).
+  // If an active session exists, this screen keeps it visible — only one
+  // session can run at a time.
   const activeSession = active;
-  const warningDue = activeSession && config ? shouldTransitionToWarning(activeSession, config.warningThresholdMinutes, clock.now()) : false;
+  const warningDue = activeSession && config
+    ? shouldTransitionToWarning(activeSession, config.warningThresholdMinutes, clock.now())
+    : false;
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
+    <main className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
       {/* Hero */}
       <header className="animate-fade-up text-center">
+        <span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-primary text-white shadow-sm">
+          <Sparkles size={22} />
+        </span>
         <PageHeader>Welcome to SwitchSteps</PageHeader>
         <p className="mx-auto mt-2 max-w-md text-balance text-muted">
           A calm way for your family to move from screen time to what&apos;s next.
         </p>
-        <div aria-hidden="true" className="mt-6 flex items-center justify-center gap-3">
-          {HERO_STEPS.map((step, i) => (
-            <div key={step.label} className="flex items-center gap-3">
-              {i > 0 && <span className="h-px w-4 bg-line sm:w-8" />}
-              <div className="flex flex-col items-center gap-1.5">
-                <span className="grid size-14 place-items-center rounded-2xl border border-line bg-card text-2xl shadow-sm">
-                  {step.glyph}
+        <div aria-hidden="true" className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-4 sm:gap-x-4">
+          {HERO_STEPS.map(({ icon: Icon, label }, i) => (
+            <div key={label} className="flex items-center gap-2 sm:gap-4">
+              {i > 0 && <span className="hidden h-px w-5 bg-line sm:block" />}
+              <div className="flex flex-col items-center gap-2">
+                <span className="grid size-14 place-items-center rounded-2xl border border-line bg-card text-primary shadow-sm">
+                  <Icon size={26} strokeWidth={1.8} />
                 </span>
-                <span className="text-xs font-semibold text-muted">{step.label}</span>
+                <span className="text-xs font-semibold text-muted">{label}</span>
               </div>
             </div>
           ))}
@@ -107,141 +135,177 @@ export function HomeScreen() {
       </div>
 
       {loadError && (
-        <div role="alert" className="animate-fade-up mt-4 rounded-xl border-2 border-fg/70 bg-warn-bg p-3.5 text-sm">
-          <p>Could not load your setup: {loadError}</p>
-          <Button variant="secondary" className="mt-3" onClick={() => setAttempt((n) => n + 1)}>
-            Retry
-          </Button>
+        <div role="alert" className="animate-fade-up mt-6">
+          <StateView
+            tone="danger"
+            icon={<CircleAlert size={24} />}
+            title="Couldn't load your setup"
+            description={`Something went wrong while reading your saved settings: ${loadError}. Your data is still on this device.`}
+            action={
+              <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          />
         </div>
       )}
 
       {!loaded && !loadError && (
-        <div className="mt-6 space-y-4" aria-busy="true">
-          <SkeletonCard lines={3} />
+        <div aria-busy="true" className="mt-6">
+          <StateView
+            icon={<LoaderCircle size={24} className="animate-pulse-soft" />}
+            title="Getting everything ready…"
+            description="Reading your setup from this device."
+          />
         </div>
       )}
 
       {error === "active_session_exists" && (
-        <p role="alert" className="mt-6 rounded-xl border-2 border-fg/70 bg-warn-bg p-3.5 text-sm">
-          A session is already running. Continue it below — only one session can be active (EC-26).
-        </p>
+        <div role="alert" className="mt-6">
+          <StateView
+            tone="warn"
+            icon={<Info size={24} />}
+            title="A session is already running"
+            description="Continue it below — only one session can run at a time."
+          />
+        </div>
       )}
 
       {/* Session — the focal action */}
       {loaded && !loadError && (
         <Card className="mt-6 bg-linear-to-br from-card to-primary-soft/40 p-6 sm:p-7">
-          <h2 className="text-lg font-bold">Session</h2>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary-strong">
+              <Timer size={20} />
+            </span>
+            <h2 className="text-lg font-bold">Session</h2>
+          </div>
+
           {!config && (
-            <p className="mt-2 text-muted">
-              No setup yet.{" "}
-              <Link href="/setup" className="font-semibold text-primary-strong underline underline-offset-4">
-                Open parent setup
-              </Link>
-            </p>
-          )}
-          {config && !activeSession && (
             <div className="mt-4">
-              <Button onClick={handleStart} disabled={starting} className="w-full sm:w-auto">
-                {starting ? "Starting…" : `Start session: ${config.activityCatalog[0]?.label ?? "screen time"} (${config.defaultDurationMinutes} min)`}
-              </Button>
+              <StateView
+                icon={<ListChecks size={24} />}
+                title="No setup yet"
+                description="Choose an activity and a few approved next steps. It only takes a minute."
+                action={
+                  <LinkButton href="/setup">
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                    Open parent setup
+                  </LinkButton>
+                }
+              />
             </div>
           )}
+
+          {config && !activeSession && (
+            <div className="mt-5">
+              <Button onClick={handleStart} disabled={starting} className="w-full sm:w-auto">
+                <Play size={18} aria-hidden="true" />
+                {starting ? "Starting…" : `Start session: ${config.activityCatalog[0]?.label ?? "screen time"} (${config.defaultDurationMinutes} min)`}
+              </Button>
+              <p className="mt-2 text-sm text-muted">
+                You&apos;ll get a heads-up before the time is up, then a chance to save your progress.
+              </p>
+            </div>
+          )}
+
           {activeSession && (
-            <div className="mt-3">
-              <p>
-                Session in progress: <strong>{activeSession.activityLabel}</strong>{" "}
+            <div className="mt-5">
+              <p className="flex flex-wrap items-center gap-2">
+                <span>Session in progress: <strong>{activeSession.activityLabel}</strong></span>
                 {warningDue && (
-                  <span className="ml-1 inline-flex items-center rounded-full bg-warn-bg px-3 py-0.5 text-sm font-semibold text-warn">
-                    ⚠ WARNING PERIOD ACTIVE
+                  <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-warn-bg px-3 text-xs font-semibold text-warn">
+                    <TriangleAlert size={14} aria-hidden="true" />
+                    Warning period active
                   </span>
                 )}
               </p>
-              <Link
-                href="/session"
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 font-semibold text-white shadow-sm transition hover:bg-primary-strong active:scale-[0.98] sm:w-auto"
-              >
+              <LinkButton href="/session" className="mt-4 w-full sm:w-auto">
                 Continue session
-              </Link>
+                <ArrowRight size={16} aria-hidden="true" />
+              </LinkButton>
             </div>
           )}
+
           {error && error !== "active_session_exists" && (
-            <p role="alert" className="mt-3 text-sm text-muted">
-              Could not start: {error}
-            </p>
+            <div role="alert" className="mt-4">
+              <StateView
+                tone="warn"
+                icon={<CircleAlert size={24} />}
+                title="Couldn't start the session"
+                description={`Could not start: ${error}`}
+                action={
+                  <Button variant="secondary" onClick={handleStart}>
+                    Try again
+                  </Button>
+                }
+              />
+            </div>
           )}
         </Card>
       )}
 
       {/* Privacy — one calm line, full honest details on demand */}
       <Card className="mt-6">
-        <h2 className="text-lg font-bold">What this app does — and what it doesn&apos;t</h2>
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary-strong">
+            <ShieldCheck size={20} />
+          </span>
+          <h2 className="text-lg font-bold">What this app does — and what it doesn&apos;t</h2>
+        </div>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           SwitchSteps guides your family from screen time to an agreed next activity — privately, on this device, with
           choices <strong className="text-fg">you</strong> approve.
         </p>
-        <details className="group mt-3">
-          <summary className="flex cursor-pointer select-none list-none items-center gap-1 text-sm font-semibold text-primary-strong [&::-webkit-details-marker]:hidden">
-            Read more
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="size-4 transition-transform duration-200 group-open:rotate-180"
-            >
-              <path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </summary>
-          <div className="mt-3 border-t border-line pt-3">
-            <ul className="space-y-2.5 text-sm leading-relaxed text-muted">
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-0.5 text-primary">✓</span>
-                Your transition history stays on this device. You can export or delete it anytime.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-0.5 text-primary">✓</span>
+        <Disclosure title="Read more" className="mt-4">
+          <ul className="space-y-2.5">
+            <li className="flex gap-2">
+              <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <span>Your transition history stays on this device. You can export or delete it anytime.</span>
+            </li>
+            <li className="flex gap-2">
+              <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <span>
                 Cloud features are separate opt-ins, both off by default. When you use them, the app always shows exactly
                 what was sent and where a result came from.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-0.5 text-primary">✓</span>
-                SwitchSteps never controls other apps, cannot verify game saves, and does not enforce device limits.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-0.5 text-primary">✓</span>
-                In-app timers may not fire while the browser is closed — they are reminders, not device enforcement.
-              </li>
-            </ul>
-          </div>
-        </details>
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <span>SwitchSteps never controls other apps, cannot verify game saves, and does not enforce device limits.</span>
+            </li>
+            <li className="flex gap-2">
+              <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <span>In-app timers may not fire while the browser is closed — they are reminders, not device enforcement.</span>
+            </li>
+          </ul>
+        </Disclosure>
       </Card>
 
       <nav aria-label="App sections" className="mt-8">
+        <h2 className="mb-3 text-sm font-bold text-muted">Where to next</h2>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.href}>
+          {SECTIONS.map(({ href, label, desc, icon: Icon }) => (
+            <li key={href}>
               <Link
-                href={item.href}
-                className="group flex min-h-11 animate-fade-up items-center gap-3 rounded-2xl border border-line bg-card p-4 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md"
+                href={href}
+                className="group flex min-h-16 animate-fade-up items-center gap-3 rounded-2xl border border-line bg-card p-4 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md no-underline"
               >
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-lg">
-                  {item.glyph}
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-strong">
+                  <Icon size={20} />
                 </span>
-                <span>
-                  <span className="block font-bold text-fg group-hover:text-primary-strong">{item.label}</span>
-                  <span className="block text-xs text-muted">{item.desc}</span>
+                <span className="min-w-0">
+                  <span className="block font-bold text-fg group-hover:text-primary-strong">{label}</span>
+                  <span className="block text-xs text-muted">{desc}</span>
                 </span>
               </Link>
             </li>
           ))}
           <li className="sm:col-span-2">
-            <Link
-              href="/spike"
-              className="flex min-h-11 animate-fade-up items-center rounded-2xl border border-dashed border-line bg-card p-4 text-sm text-muted transition hover:border-primary/60 hover:text-fg"
-            >
-              Feasibility spike (dev)
-            </Link>
+            <LinkButton href="/spike" className="w-full">
+              <FlaskConical size={16} aria-hidden="true" />
+              Feasibility check (dev)
+            </LinkButton>
           </li>
         </ul>
       </nav>
