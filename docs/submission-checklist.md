@@ -21,7 +21,7 @@ Run date: **2026-11-16** (Slice 11). Re-run everything immediately before submit
 | 15 | Unsupported/offline paths use templates or retry | ✅ | offline-template + routine-review e2e; Slice 10 bounded-state audit |
 | 16 | ~30 s prepared demo path | ✅ | `/demo` seed + `src/config/demoHousehold.ts` + `manual/demo-script.md`; `tests/e2e/demo-seed.spec.ts` |
 | 17 | Extended demo shows the cloud analyst + limitations | ✅ | `manual/demo-script.md` extended section; `docs/devpost.md` |
-| 18 | Public repo + open-source license | ✅ / ⚠ | **License: MIT** (`LICENSE`, `package.json`); GitHub remote `origin` configured. **Owner:** confirm the repo is public |
+| 18 | Public repo + open-source license | ✅ | Flipped to PUBLIC on 2026-11-29 with `gh repo edit ... --visibility public`; verified `gh repo view --json visibility` → `PUBLIC` and unauthenticated API → HTTP 200. MIT `LICENSE` present. |
 | 19 | Hosted demo URL + judging instructions | ⬜ OWNER | Static export builds to `out/`; deploy to any static host and add the URL to README + Devpost |
 | 20 | ≤3-min English YouTube video | ⬜ OWNER | Record after Gate A/B evidence; add URL to README + Devpost |
 | 21 | Devpost description | ✅ DRAFT / ⬜ PUBLISH | `docs/devpost.md` (draft) — publish on Devpost |
@@ -59,8 +59,14 @@ Run date: **2026-11-16** (Slice 11). Re-run everything immediately before submit
 
 ## Outstanding before submission (owner actions)
 
+**Deadline: Nov 30, 2026, 2:00 PM PT** (contest closes; commits after that are not evaluated).
+Rules re-checked 2026-11-29 from https://firebasehybridaihackathon.devpost.com/rules.
+
+- Repository is now **PUBLIC** (fixed 2026-11-29; verified via `gh` and unauthenticated API 200). MIT license visible.
+- **P0 BLOCKER — judge-accessible demo URL** (currently a placeholder in `docs/devpost.md`).
+- **P0 BLOCKER — ≤3-minute English YouTube demo video** (currently a placeholder in `docs/devpost.md`).
 - P0/P1: none from the code side.
-- Confirm the GitHub repo is **public** and the MIT license is acceptable for the hackathon.
+-`gh repo edit Mohamedhazeem/SwitchSteps --visibility public` is the one-command fix for the visibility blocker (owner action).
 - Deploy `out/` to a judge-accessible static URL; add it to README + Devpost.
 - Record the ≤3-minute English YouTube demo; add the URL.
 - Re-verify `CLOUD_MODEL_ID` against the live supported-model list.

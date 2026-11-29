@@ -357,3 +357,15 @@ US2/US3 are independent of each other; US4 requires US3's consent persistence fo
 - Publish the Devpost description from `docs/devpost.md`.
 - Re-verify `CLOUD_MODEL_ID` against the live Firebase supported-model list.
 - Capture Gate A/B hardware evidence (`manual/gate-a.md` / `manual/gate-b.md`); disclose the hardware limitation verbatim if only Gate B exists.
+
+---
+
+## Phase 22: Convergence
+
+- [X] T119 Add an optional one-tap transition-difficulty control (smooth / bumpy / unknown, default unknown) to the transition card so the difficulty field is user-selected at generation time, not hard-coded to "unknown" per FR-020 (missing)
+- [X] T120 Add an e2e test proving that editing the approved-alternatives allowlist during an active session affects only the next alternative-selection step and never the in-flight choice set per EC-27 (missing)
+- [ ] T121 Record real hardware-acceptance evidence (device specs, OS, Chrome version, SDK version, timestamp, actual inferenceSource) in manual/gate-a.md or manual/gate-b.md so local-inference claims are honest per spec: Binding contract 7 (missing)
+- [ ] T122 Deploy the static export (out/) to a judge-accessible URL on Vercel or Render and record the URL in README.md and the Devpost description per spec: Hackathon Submission Requirements (missing)
+- [ ] T123 Record a public English demo video of no more than 3 minutes covering the 30-second primary flow and the extended cloud routine-review demo, with honest hardware/provenance disclosure per spec: Hackathon Submission Requirements (missing)
+- [ ] T124 Publish the Devpost description from the docs/devpost.md draft (value, Firebase AI Logic hybrid usage, features, limitations) per spec: Hackathon Submission Requirements (partial)
+- [X] T125 Confirm the source repository is public and re-check the current official hackathon rules immediately before submission per spec: Hackathon Submission Requirements (partial)

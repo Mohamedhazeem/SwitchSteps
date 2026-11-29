@@ -13,7 +13,7 @@ import { generateTransitionPlan } from "@/application/generateTransitionPlan";
 import { dispatchTransition, shouldTransitionToWarning, type WorkflowEventWithoutAt } from "@/application/sessionLifecycle";
 import { detectClockAnomaly } from "@/domain/time/countdown";
 import { formatCountdown, computeRemainingMs } from "@/domain/time/countdown";
-import type { Session, TransitionPlanResult } from "@/domain/types";
+import type { Activity, Difficulty, Session, TransitionPlanResult } from "@/domain/types";
 import { readinessActionFor } from "@/ui/readiness";
 import { PlatformNotice } from "@/ui/components/PlatformNotice";
 import { TransitionSuggestion } from "@/ui/components/TransitionSuggestion";
@@ -25,6 +25,14 @@ import { probeLocalModelAvailability } from "@/adapters/platform/availability";
 import { SavePointScreen } from "./SavePointScreen";
 import { AlternativeSelectionScreen } from "./AlternativeSelectionScreen";
 
+// FR-020: one-tap difficulty is a generation-time input only — never workflow
+// state, never a cloud request in itself. Labels are text (not colour-only).
+const DIFFICULTY_OPTIONS: ReadonlyArray<{ value: Difficulty; label: string }> = [
+  { value: "smooth", label: "Smooth" },
+  { value: "bumpy", label: "Bumpy" },
+  { value: "unknown", label: "Unknown" },
+];
+
 export function ActiveSessionScreen() {
   const { repos, clock, plannerFor, templatePlanner, newId } = useServices();
   const [session, setSession] = useState<Session | null>(null);
@@ -35,12 +43,20 @@ export function ActiveSessionScreen() {
   const [clockAnomaly, setClockAnomaly] = useState(false);
   const [planResult, setPlanResult] = useState<TransitionPlanResult | null>(null);
   const [generating, setGenerating] = useState(false);
+  // FR-020: the parent/child picks difficulty at generation time; default unknown.
+  // session.difficulty is retained for compatibility with persisted sessions;
+  // the value actually sent to generation is selected here, not read from it.
+  const [difficulty, setDifficulty] = useState<Difficulty>("unknown");
+  // FR-007: the approved choice set is frozen on entry to a selection step so a
+  // config refresh (visibility/focus) cannot invalidate a displayed choice mid-step.
+  const [frozenApproved, setFrozenApproved] = useState<Activity[] | null>(null);
   // Slice 6: readiness states for the session flow (non-blocking; dismissable).
   const [readiness, setReadiness] = useState<import("@/domain/types").ReadinessState | null>(null);
   const [preparing, setPreparing] = useState<number | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const tickRef = useRef<number | null>(null);
   const prevStateRef = useRef<string | null>(null);
+  const selectionStepRef = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const active = await repos.sessions.active();
@@ -95,6 +111,19 @@ export function ActiveSessionScreen() {
     }
     prevStateRef.current = key;
   }, [session?.state, session?.saveState, session]);
+
+  // FR-007: capture the approved alternatives once per selection step. A config
+  // refresh while the step is displayed must not change the visible choices;
+  // leaving the step resets the guard so the next step sees the updated list.
+  useEffect(() => {
+    if (session?.state !== "ALTERNATIVE_SELECTION") {
+      selectionStepRef.current = null;
+      return;
+    }
+    if (!config || selectionStepRef.current === session.sessionId) return;
+    selectionStepRef.current = session.sessionId;
+    setFrozenApproved(config.approvedAlternatives);
+  }, [session?.state, session?.sessionId, config]);
 
   // Threshold-crossing trigger (FR-009 + clarified rule): fire WARNING_DUE once.
   useEffect(() => {
@@ -173,7 +202,7 @@ export function ActiveSessionScreen() {
     if (useTemplateInstead) {
       // FR-025: the deterministic template is available immediately.
       const result = await templatePlanner.generatePlan({
-        difficulty: session.difficulty,
+        difficulty,
         progressState: session.saveState === "saved" ? "saved" : session.saveState === "not_applicable" ? "not_applicable" : "needs_save_point",
         minutesRemaining: Math.max(0, Math.ceil(remainingMs / 60000)),
         currentActivity: { id: session.activityId, label: session.activityLabel },
@@ -195,7 +224,7 @@ export function ActiveSessionScreen() {
         {
           request: {
             ageBand: config.optionalAgeBand,
-            difficulty: session.difficulty,
+            difficulty,
             progressState: session.saveState === "saved" ? "saved" : session.saveState === "not_applicable" ? "not_applicable" : "needs_save_point",
             minutesRemaining: Math.max(0, Math.ceil(remainingMs / 60000)),
             currentActivity: {
@@ -238,7 +267,6 @@ export function ActiveSessionScreen() {
   }
 
   const terminal = session.outcome;
-  const configApproved = config?.approvedAlternatives ?? [];
   const overtime = remainingMs <= 0;
 
   return (
@@ -332,7 +360,7 @@ export function ActiveSessionScreen() {
       {session.state === "ALTERNATIVE_SELECTION" && !terminal && (
         <>
           <AlternativeSelectionScreen
-            approved={configApproved}
+            approved={frozenApproved ?? []}
             selectedId={session.selectedAlternativeId}
             onSelect={(activityId) => act({ type: "ALTERNATIVE_SELECTED", activityId })}
             onComplete={() => act({ type: "TRANSITION_COMPLETED" })}
@@ -376,6 +404,29 @@ export function ActiveSessionScreen() {
                 )}
               </div>
             )}
+            <div role="group" aria-label="Transition difficulty" className="mt-4">
+              <p className="text-sm font-semibold">How did this transition feel?</p>
+              <p className="mt-1 text-xs text-muted">
+                Optional — this only changes the wording of the suggestion.
+              </p>
+              <div className="btn-row mt-2">
+                {DIFFICULTY_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    variant={difficulty === option.value ? "primary" : "secondary"}
+                    aria-pressed={difficulty === option.value}
+                    onClick={() => {
+                      setDifficulty(option.value);
+                      // A plan generated for a different difficulty must not be shown as current.
+                      setPlanResult(null);
+                    }}
+                    disabled={generating}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <div className="btn-row mt-3">
               <Button variant="secondary" onClick={() => generatePlan()} disabled={generating}>
                 {generating ? "Generating…" : "Show transition suggestion"}
